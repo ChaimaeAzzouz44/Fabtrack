@@ -1,0 +1,264 @@
+<!-- main-sidebar -->
+<div class="app-sidebar__overlay" data-toggle="sidebar"></div>
+<aside class="app-sidebar sidebar-scroll">
+    <div class="main-sidebar-header">
+        <!-- Desktop Logo -->
+        <a class="desktop-logo logo-light" href="{{ url('/') }}">
+            <img src="{{ URL::asset('assets/img/brand/main.png') }}" class="main-logo" alt="logo">
+        </a>
+        <a class="desktop-logo logo-dark" href="{{ url('/') }}">
+            <img src="{{ URL::asset('assets/img/brand/logo-white.png') }}" class="main-logo dark-theme" alt="logo">
+        </a>
+
+        <!-- Mobile Logo -->
+        <a class="logo-icon mobile-logo icon-light" href="{{ url('/') }}">
+            <img src="{{ URL::asset('assets/img/brand/favicon.png') }}" class="logo-icon" alt="logo">
+        </a>
+        <a class="logo-icon mobile-logo icon-dark" href="{{ url('/') }}">
+            <img src="{{ URL::asset('assets/img/brand/favicon-white.png') }}" class="logo-icon dark-theme" alt="logo">
+        </a>
+    </div>
+
+    <div class="main-sidemenu">
+        <!-- User Info -->
+        <div class="app-sidebar__user clearfix">
+            <div class="dropdown user-pro-body">
+                <!--<div>
+                   <img alt="user-img" class="avatar avatar-xl brround" src="{{ URL::asset('assets/img/faces/6.jpg') }}">
+                    <span class="avatar-status profile-status bg-green"></span>
+                </div >-->
+                <div class="user-info">
+                    <h4 class="font-weight-semibold mt-3 mb-0">{{ Auth::user()->name }}</h4>
+                    <span class="mb-0 text-muted">{{ Auth::user()->role->label ?? 'No Role Assigned' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Menu -->
+        <ul class="side-menu">
+            <!-- Administrator Only -->
+            @if(auth()->check() && auth()->user()->role->label === 'Administrateur')
+
+                {{-- Menu Administration --}}
+                <li class="slide">
+                    <a class="side-menu__item" data-toggle="slide" href="#">
+                        <i class="fa fa-users side-menu__icon"></i>
+                        <span class="side-menu__label">Administration</span>
+                        <i class="angle fe fe-chevron-down"></i>
+                    </a>
+                    <ul class="slide-menu">
+                        <li><a class="slide-item" href="{{ route('list-users') }}">Utilisateurs</a></li>
+                        <li><a class="slide-item" href="{{ route('roles') }}">Rôles</a></li>
+                        <li><a class="slide-item" href="#">Permissions</a></li>
+                    </ul>
+                </li>
+
+                {{-- Menu Éléments d'Entrée --}}
+                <li class="slide">
+                    <a class="side-menu__item" data-toggle="slide" href="#">
+                        <i class="fa fa-archive side-menu__icon"></i>
+                        <span class="side-menu__label">Éléments d'Entrée</span>
+                        <i class="angle fe fe-chevron-down"></i>
+                    </a>
+                    <ul class="slide-menu">
+                        <li><a class="slide-item" href="{{ route('clients.index') }}">Clients</a></li>
+                        <li><a class="slide-item" href="{{ route('chaine.index') }}">Chaines</a></li>
+                        <li><a class="slide-item" href="{{ route('products.index') }}">Produits</a></li>
+                        <li><a class="slide-item" href="{{ route('data_import.index') }}">Importation (Odoo)</a></li>
+                    </ul>
+                </li>
+
+            @endif
+
+            
+            
+            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine']))
+
+                <li class="slide">
+                    <a class="side-menu__item" data-toggle="slide" href="#">
+                        <i class="fa fa-calendar side-menu__icon"></i>
+                        <span class="side-menu__label">Planning</span>
+                        <i class="angle fe fe-chevron-down"></i>
+                    </a>
+                    <ul class="slide-menu">
+                        <li>
+                            <a class="slide-item {{ request()->routeIs('planning.index') ? 'active' : '' }}" href="{{ route('planning.index') }}">
+                                Commandes
+                            </a>
+                        </li>
+                        <li>
+                            <a class="slide-item {{ request()->routeIs('planning.gantt') ? 'active' : '' }}" href="{{ route('planning.gantt') }}">
+                                Planning Gantt
+                            </a>
+                        </li>
+                        <li>
+                            <a class="slide-item {{ request()->routeIs('fabrication.comparison-sale-order') ? 'active' : '' }}" href="{{ route('fabrication.comparison-sale-order') }}">
+                                Rapport Commande
+                            </a>
+                        </li>
+                        <li>
+                            <a class="slide-item {{ request()->routeIs('component-changes.index') ? 'active' : '' }}" href="{{ route('component-changes.index') }}">
+                                Déclaration Composant
+                            </a>
+                        </li>
+                        <li>
+                            <a class="slide-item {{ request()->routeIs('conformity-details.index') ? 'active' : '' }}" href="{{ route('conformity-details.index') }}">
+                                Rapport Rebut
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+            @endif
+
+
+           
+            <!-- Fabrication Access -->
+            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine', 'Agent Qualité']))
+
+                <li class="slide">
+                    <a class="side-menu__item" data-toggle="slide" href="#">
+                        <i class="fa fa-industry side-menu__icon"></i>
+                        <span class="side-menu__label">Atelier Assemblage</span>
+                        <i class="angle fe fe-chevron-down"></i>
+                    </a>
+                    <ul class="slide-menu">
+                        @if(in_array(auth()->user()->role->label, ['Chef de Chaine', 'Administrateur']))
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('fab_orders.index') ? 'active' : '' }}" href="{{ route('fab_orders.index') }}">
+                                    Ordre de Fabrication
+                                </a>
+                            </li>
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('fab_chain.index') ? 'active' : '' }}" href="{{ route('fab_chain.index') }}">
+                                    Déclaration de Fabrication
+                                </a>
+                            </li>
+                        @endif
+                        @if(in_array(auth()->user()->role->label, ['Agent Qualité', 'Administrateur']))
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('quality.index') ? 'active' : '' }}" href="{{ route('quality.index') }}">
+                                    Déclaration Défaut
+                                </a>
+                            </li>
+                        @endif
+                        @if(in_array(auth()->user()->role->label, ['Chef de Chaine', 'Administrateur']))
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('suiver-fabrication') ? 'active' : '' }}" href="{{ route('suiver-fabrication') }}">
+                                    Suivi Journalier
+                                </a>
+                            </li>
+                        
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('fabrication.comparison') ? 'active' : '' }}" href="{{ route('fabrication.comparison') }}">
+                                    Rapport Fabrication
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
+                </li>
+
+            @endif
+
+     
+            <!-- Reporting Section ( Only) -->
+            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine', 'Responsable Magasin', 'Responsable MagasinPF']))
+
+                <li class="slide">
+                    <a class="side-menu__item" data-toggle="slide" href="#">
+                        <i class="fa fa-print side-menu__icon"></i>
+                        <span class="side-menu__label">Sérigraphie</span>
+                        <i class="angle fe fe-chevron-down"></i>
+                    </a>
+                    <ul class="slide-menu">
+                        {{-- Responsable Magasin ou Admin --}}
+                        @if(in_array(auth()->user()->role->label, ['Responsable Magasin', 'Administrateur']))
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('ofplanning.index') ? 'active' : '' }}" href="{{ route('ofplanning.index') }}">
+                                    Ordre de pré-fabrication
+                                </a>
+                            </li>
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('ofplanning.supchain') ? 'active' : '' }}" href="{{ route('ofplanning.supchain') }}">
+                                    Planning Magasin
+                                </a>
+                            </li>
+                        @endif
+
+                        {{-- Responsable MagasinPF ou Admin --}}
+                        @if(in_array(auth()->user()->role->label, ['Responsable MagasinPF', 'Administrateur']))
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('ofplanning.cerigmp') ? 'active' : '' }}" href="{{ route('ofplanning.cerigmp') }}">
+                                    Planning Sérigraphie
+                                </a>
+                            </li>
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('serigraphie.index') ? 'active' : '' }}" href="{{ route('serigraphie.index') }}">
+                                    Déclaration Sérigraphie
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
+                </li>
+
+            @endif
+
+
+            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur']))
+    
+                <li class="slide">
+                    <a class="side-menu__item" data-toggle="slide" href="#">
+                        <i class="fa fa-boxes side-menu__icon"></i>
+                        <span class="side-menu__label">Magasin PF</span>
+                        <i class="angle fe fe-chevron-down"></i>
+                    </a>
+                    <ul class="slide-menu">
+                        <li>
+                            <a class="slide-item {{ request()->routeIs('proforma.index') ? 'active' : '' }}" href="{{ route('proforma.index') }}">
+                                Proforma Client
+                            </a>
+                        </li>
+                        <li>
+                            <a class="slide-item {{ request()->routeIs('packing-lists.index') ? 'active' : '' }}" href="{{ route('packing-lists.index') }}">
+                                Packing List
+                            </a>
+                        </li>
+                        <li>
+                            <a class="slide-item {{ request()->routeIs('packing-progression.index') ? 'active' : '' }}" href="{{ route('packing-progression.index') }}">
+                                Préparation
+                            </a>
+                        </li>
+                        <li>
+                            <a class="slide-item" href="#">
+                                Fiche Logistique
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+            @endif
+
+        </ul>
+    </div>
+</aside>
+<!-- End Main Sidebar -->
+<style>
+    .side-menu__item.active {
+        color: blue !important;
+        font-weight: bold;
+    }
+    
+    /* Add these styles to fix the sidebar scrolling issue */
+    .main-sidemenu {
+        margin-top: 70px;
+        height: calc(100vh - 70px);
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    
+    /* Ensure the aside element has a fixed height */
+    .app-sidebar {
+        height: 100vh;
+        overflow: hidden;
+    }
+</style>
