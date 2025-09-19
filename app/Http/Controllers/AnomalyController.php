@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 use App\Models\Anomaly;
 use Illuminate\Http\Request;
 use App\Models\DefaultEntry;
+use Illuminate\Support\Facades\Auth;
+
 class AnomalyController extends Controller
 {
     public function index()
@@ -20,7 +22,13 @@ class AnomalyController extends Controller
             'Libele' => 'required|unique:anomalies,Libele',
         ]);
 
-        Anomaly::create($request->all());
+        //Anomaly::create($request->all());
+        Anomaly::create([
+            'Libele' => $request->Libele,
+            'created_by' => Auth::id(), // ✅ plus d'erreur d'auto-complétion
+        ]);
+
+
 
         return redirect()->route('anomalies.index')->with('success', 'Anomaly created successfully.');
     }

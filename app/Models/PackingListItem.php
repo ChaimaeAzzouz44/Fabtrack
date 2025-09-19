@@ -14,7 +14,9 @@ class PackingListItem extends Model
         'designation',
         'quantity',
         'boxes',
-        'pieces'
+        'pieces',
+        'statut_pal',
+        'type_pal',
     ];
 
     protected $casts = [

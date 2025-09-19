@@ -59,6 +59,32 @@
             text-transform: uppercase;       /* optionnel : tout en majuscules */
         }
 
+        .dropdown-menu {
+            border: 1px solid #ced4da;
+            border-radius: 0.375rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            background-color: white;
+        }
+
+        .dropdown-item {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            color: #212529;
+        }
+
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .dropdown-item:focus {
+            background-color: #e9ecef;
+            outline: none;
+        }
+
 
 
 
@@ -92,7 +118,7 @@
 
         <!-- Modal de création -->
         <div class="modal fade" id="createPackingListModal" tabindex="-1" role="dialog"
-            aria-labelledby="createPackingListModalLabel" aria-hidden="true">
+            aria-labelledby="createPackingListModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
             <div class="modal-dialog modal-xl" role="document">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -118,8 +144,8 @@
                         <thead>
                             <tr>
                                 <th>Proforma</th>
-                                <th>Container</th>
                                 <th>Client</th>
+                                <th>Container</th>
                                 <th>Date</th>
                                 <th>Actions</th>
                             </tr>
@@ -128,8 +154,9 @@
                             @forelse($packingLists as $packingList)
                             <tr>
                                 <td>{{ $packingList->proforma }}</td>
-                                <td>{{ $packingList->container }}</td>
                                 <td>{{ $packingList->client }}</td>
+                                <td>{{ $packingList->container }}</td>
+                                
                                 <td>{{ $packingList->date->format('d/m/Y') }}</td>
                                 <td class="text-center">
                                     <a href="{{ route('packing-lists.export', $packingList->id) }}" class="btn btn-success btn-sm" title="Exporter Excel">
@@ -212,22 +239,32 @@ document.addEventListener('input', function (e) {
 let rowIdx = 0;
 
 // Fonction pour ajouter une ligne au tableau
+// Fonction pour ajouter une ligne au tableau
 function addRow() {
     const tbody = document.getElementById('items-body');
     const tr = document.createElement('tr');
     tr.innerHTML = `
         <td><input type="text" class="form-control small-input pal-no-field" name="items[${rowIdx}][pal_no]" required autocomplete="off"></td>
+       <td>
+            <select class="form-control" name="items[${rowIdx}][type_pal]">
+                <option value="_">_</option>
+                <option value="ER">ER</option>
+            </select>
+        </td>
         <td><input type="number" step="0.01" class="form-control small-input" name="items[${rowIdx}][pal_kgs]" autocomplete="off"></td>
         <td><input type="text" class="form-control designation-input" name="items[${rowIdx}][designation]" required autocomplete="off"></td>
         <td><input type="number" class="form-control small-input quantity-field" name="items[${rowIdx}][quantity]" readonly autocomplete="off"></td>
-        <td><input type="number" class="form-control small-input boxes-field" name="items[${rowIdx}][boxes]" autocomplete="off"></td>
-        <td><input type="number" class="form-control small-input pieces-field" name="items[${rowIdx}][pieces]" autocomplete="off" value="48"></td>
+        <td><input  type="number" class="form-control small-input boxes-field" name="items[${rowIdx}][boxes]" autocomplete="off" ></td>
+        <td><input type="number" class="form-control small-input pieces-field" name="items[${rowIdx}][pieces]" value="48" ></td>
         <td><button type="button" class="btn btn-danger btn-sm remove-row">&times;</button></td>
     `;
     tbody.appendChild(tr);
     rowIdx++;
+    //sortAllRowsByPalNoEdit();
 }
-// Quand la modale s'ouvre, on ajoute 10 lignes si le tableau est vide
+
+
+// Quand la modale s'ouvre, on ajoute 30 lignes si le tableau est vide
 $('#createPackingListModal').on('shown.bs.modal', function () {
     const form = document.getElementById('packing-list-form');
 
@@ -241,10 +278,10 @@ $('#createPackingListModal').on('shown.bs.modal', function () {
     // 3. Réinitialise l'index des lignes si nécessaire
     rowIdx = 0;
 
-    // 4. Ajoute 10 lignes vides comme au démarrage
-    for (let i = 0; i < 10; i++) {
+    // 4. Ajoute 30 lignes vides comme au démarrage
+    /* for (let i = 0; i < 30; i++) {
         addRow();
-    }
+    } */
     // Forcer le calcul des quantités si pieces est prérempli
     document.querySelectorAll('#items-body tr').forEach(row => {
         updateQuantity(row);
@@ -265,6 +302,12 @@ document.getElementById('add-row').addEventListener('click', function() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
         <td><input type="text" class="form-control small-input pal-no-field" name="items[${rowIdx}][pal_no]" required autocomplete="off"></td>
+        <td>
+            <select class="form-control" name="items[${rowIdx}][type_pal]">
+                <option value="_">_</option>
+                <option value="ER">ER</option>
+            </select>
+        </td>
         <td><input type="number" step="0.01" class="form-control small-input" name="items[${rowIdx}][pal_kgs]" autocomplete="off"></td>
         <td><input type="text" class="form-control designation-input" name="items[${rowIdx}][designation]" required autocomplete="off"></td>
         <td><input type="number" class="form-control small-input quantity-field" name="items[${rowIdx}][quantity]" readonly autocomplete="off"></td>
@@ -284,7 +327,7 @@ document.getElementById('items-table').addEventListener('click', function(e) {
 });
 
 // Fonction de calcul automatique de la quantité
-function updateQuantity(row) {
+ function updateQuantity(row) {
     const boxesInput = row.querySelector('.boxes-field');
     const piecesInput = row.querySelector('.pieces-field');
     const quantityInput = row.querySelector('.quantity-field');
@@ -300,6 +343,27 @@ function updateQuantity(row) {
     } else {
         // Sinon, quantity = boxes * pieces
         quantityInput.value = boxes * (isNaN(pieces) ? 0 : pieces);
+    }
+} 
+
+// Ajoutez également un event listener pour gérer les changements de select
+document.getElementById('items-table').addEventListener('change', function(e) {
+    if (e.target.tagName === 'SELECT' && e.target.name && e.target.name.includes('[type_pal]')) {
+        // Le select a changé, la valeur est automatiquement mise à jour
+        console.log('Type PAL sélectionné:', e.target.value);
+    }
+});
+
+// Fonction pour déboguer - ajoutez ceci temporairement pour vérifier
+function debugFormData() {
+    const form = document.getElementById('packing-list-form');
+    const formData = new FormData(form);
+    
+    console.log('=== DEBUG FORM DATA ===');
+    for (let [key, value] of formData.entries()) {
+        if (key.includes('type_pal')) {
+            console.log(key, '=', value);
+        }
     }
 }
 
@@ -448,10 +512,146 @@ document.getElementById('packing-list-form').addEventListener('submit', function
         });
     });
 
+
+function addCustomRows() {
+    const tbody = document.getElementById('items-body');
+    if (!tbody) {
+        alert('Le tableau n\'est pas encore chargé. Veuillez ouvrir la modale avant de générer les lignes.');
+        return;
+    }
+
+    const count = parseInt(document.getElementById('linesCount').value);
+    if (!isNaN(count) && count > 0) {
+        for (let i = 0; i < count; i++) {
+            addRow();
+        }
+        sortAllRowsByPalNo(); // Optionnel
+    } else {
+        alert('Veuillez saisir un nombre valide de lignes.');
+    }
+}
+
+// ========================================
+// FONCTION DROPDOWN POUR CHAMP CLIENT
+// ========================================
+document.addEventListener('DOMContentLoaded', function () {
+    const clientInput = document.getElementById('client');
+    const dropdown = document.getElementById('client-dropdown');
+    
+    if (clientInput && dropdown) {
+        console.log('Client input found, setting up dropdown');
+        
+        // Cacher le dropdown quand on clique ailleurs
+        document.addEventListener('click', function(e) {
+            if (!clientInput.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.style.display = 'none';
+            }
+        });
+        
+        clientInput.addEventListener('input', function () {
+            const query = this.value.trim();
+            
+            console.log('Client input changed:', query);
+            
+            if (query.length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+            
+            // Construction de l'URL avec le bon chemin
+            const url = `${window.location.origin}/packing/designations?q=${encodeURIComponent(query)}`;
+            console.log('Fetching from URL:', url);
+            
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                }
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Data received:', data);
+                
+                // Vider le dropdown
+                dropdown.innerHTML = '';
+                
+                if (data.length === 0) {
+                    dropdown.style.display = 'none';
+                    return;
+                }
+                
+                // Ajouter les options
+                data.forEach(designation => {
+                    const item = document.createElement('button');
+                    item.className = 'dropdown-item';
+                    item.type = 'button';
+                    item.textContent = designation;
+                    
+                    item.addEventListener('click', function() {
+                        clientInput.value = designation;
+                        dropdown.style.display = 'none';
+                    });
+                    
+                    dropdown.appendChild(item);
+                });
+                
+                // Afficher le dropdown
+                dropdown.style.display = 'block';
+            })
+            .catch(error => {
+                console.error('Error fetching client designations:', error);
+                dropdown.style.display = 'none';
+            });
+        });
+        
+        // Gérer les touches fléchées et Enter
+        clientInput.addEventListener('keydown', function(e) {
+            const items = dropdown.querySelectorAll('.dropdown-item');
+            let activeItem = dropdown.querySelector('.dropdown-item:focus');
+            let activeIndex = activeItem ? Array.from(items).indexOf(activeItem) : -1;
+            
+            switch(e.key) {
+                case 'ArrowDown':
+                    e.preventDefault();
+                    if (dropdown.style.display === 'block') {
+                        activeIndex = activeIndex < items.length - 1 ? activeIndex + 1 : 0;
+                        items[activeIndex]?.focus();
+                    }
+                    break;
+                    
+                case 'ArrowUp':
+                    e.preventDefault();
+                    if (dropdown.style.display === 'block') {
+                        activeIndex = activeIndex > 0 ? activeIndex - 1 : items.length - 1;
+                        items[activeIndex]?.focus();
+                    }
+                    break;
+                    
+                case 'Enter':
+                    e.preventDefault();
+                    if (activeItem) {
+                        activeItem.click();
+                    }
+                    break;
+                    
+                case 'Escape':
+                    dropdown.style.display = 'none';
+                    break;
+            }
+        });
+    } else {
+        console.log('Client input or dropdown not found');
+    }
+});
+
+
 </script>
-
-
-
-
-
 @endsection 

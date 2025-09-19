@@ -30,6 +30,17 @@ use App\Http\Controllers\ProformaController;
 use App\Http\Controllers\PackingListController;
 use App\Http\Controllers\PackingProgressionController;
 use App\Http\Controllers\PackingReceptionController;
+use App\Http\Controllers\PackingLogistiqueController;
+use App\Http\Controllers\ProductionSheetController;
+use App\Exports\ProductionSheetExport;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\LaquageController;
+use App\Http\Controllers\DeclarationLaquageController;
+use App\Http\Controllers\RebutLaquageController;
+
+
+
 
 
 
@@ -37,6 +48,7 @@ use App\Http\Controllers\PackingReceptionController;
 Route::get('/', function () {
     return Auth::check() ? redirect('/home') : redirect('/login');
     });
+ 
 Route::middleware(['auth'])->group(function () {
     //Route::get('/home', [HomeController::class, 'index'])->name('home');
     Route::get('/pir', [HomeController::class, 'pir'])->name('pir');
@@ -142,6 +154,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/Suiver-fabrication', [App\Http\Controllers\FabricationController::class, 'index'])->name('suiver-fabrication');
 
     // Clients
+    Route::get('/clients/search', [ProductionSheetController::class, 'getClients'])->name('clients.search');
     Route::resource('clients', ClientController::class);
     Route::get('/chart', [FabricationController::class, 'generateAnomalyCharts'])->name('reportigQuality');
     Route::get('/fetch-label-anomaly-data', [FabricationController::class, 'fetchLabelAnomalyData'])->name('fetchLabelAnomalyData');
@@ -204,8 +217,17 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/conformity-details/data', [ConformityDetailsController::class, 'getData'])->name('conformity-details.data');
     Route::get('/conformity-details/export-all', [ConformityDetailsController::class, 'exportAll'])->name('conformity-details.export-all');
     
-    
-    
+    //Rebut serigraphie 
+
+   
+    // Routes pour les rebuts
+    Route::post('/serigraphie/rebut/store', [SerigraphieController::class, 'storeRebut'])->name('serigraphie.rebut.store');
+    Route::get('/api/serigraphie/components', [SerigraphieController::class, 'getComponents'])->name('serigraphie.get.components');
+    Route::get('/api/serigraphie/defauts', [SerigraphieController::class, 'getDefauts'])->name('serigraphie.get.defauts');
+    Route::get('/serigraphie/rebuts/{ofid}', [SerigraphieController::class, 'getRebutsByOFID'])->name('serigraphie.rebuts.by-ofid');
+    Route::delete('/serigraphie/rebut/{id}', [SerigraphieController::class, 'deleteRebut'])->name('serigraphie.rebut.delete');
+
+
     // Routes pour le changement de composants
     Route::get('/component-changes', [ComponentChangeController::class, 'index'])->name('component-changes.index');
     Route::post('/component-changes', [ComponentChangeController::class, 'store'])->name('component-changes.store');
@@ -223,18 +245,25 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/proforma/{id}/instructions', [ProformaController::class, 'downloadInstructions'])->name('proforma.download.instructions');
 
     // Packing List routes
-    Route::get('/packing-lists', [\App\Http\Controllers\PackingListController::class, 'index'])->name('packing-lists.index');
-    Route::post('/packing-lists', [\App\Http\Controllers\PackingListController::class, 'store'])->name('packing-lists.store');
+
+Route::get('/packing/designations', [PackingListController::class, 'getDesignations'])->name('clients.designations');  
+  Route::get('/packing-lists/search-products', [PackingListController::class, 'searchProducts'])->name('packing-lists.search-products');
+    Route::get('/box-quantities/contained', [App\Http\Controllers\PackingListController::class, 'getContainedQuantity']);
+
     Route::get('/packing-lists/{id}/export', [\App\Http\Controllers\PackingListController::class, 'exportExcel'])->name('packing-lists.export');
     Route::get('/packing-lists/{id}/print', [\App\Http\Controllers\PackingListController::class, 'print'])->name('packing-lists.print');
-    
     Route::get('/packing-lists/{id}/edit', [PackingListController::class, 'edit'])->name('packing-lists.edit');
+
+    Route::get('/packing-lists', [\App\Http\Controllers\PackingListController::class, 'index'])->name('packing-lists.index');
+    Route::post('/packing-lists', [\App\Http\Controllers\PackingListController::class, 'store'])->name('packing-lists.store');
     Route::put('/packing-lists/{id}', [PackingListController::class, 'update'])->name('packing-lists.update');
     Route::post('/packing-lists/{id}', [PackingListController::class, 'update']); // pour AJAX si tu n’utilises pas PUT natif
-    Route::get('/packing-lists/search-products', [PackingListController::class, 'searchProducts'])->name('packing-lists.search-products');
     Route::get('/packing-lists/{id}', [PackingListController::class, 'show'])->name('packing-lists.show');
     Route::delete('/packing-lists/{id}', [PackingListController::class, 'destroy'])->name('packing-lists.destroy');
-    Route::get('/box-quantities/contained', [App\Http\Controllers\PackingListController::class, 'getContainedQuantity']);
+    Route::delete('/packing-lists/{packingListId}/items/{itemId}', [PackingListController::class, 'destroyItem'])->name('packing-lists.items.destroy');
+
+
+
 
     // Packing List progression routes 
     Route::get('/packing-progression', [PackingProgressionController::class, 'index'])->name('packing-progression.index');
@@ -249,19 +278,90 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/packing-reception/historique/{item}', [PackingReceptionController::class, 'historique']);
     Route::get('/packing-reception/{id}/manquants', [PackingReceptionController::class, 'manquants'])
     ->name('packing-reception.manquants');
-    
+   // Route pour mettre à jour la déclaration
 
-
-
-
-
-
-
-
-
-
+    Route::get('/packing-reception/receptions/{item}', [PackingReceptionController::class, 'getReceptions'])->name('packing-reception.receptions');
+    Route::put('/reception-declaration/{reception}', [PackingReceptionController::class, 'update'])->name('reception-declaration.update');
 
     
+    //Route pour fiche logistique 
+
+    Route::get('/packing-logistique', [PackingLogistiqueController::class, 'index'])->name('packing-logistique.index');
+    // Affichage
+    Route::get('/packing-logistique/{id}', [PackingLogistiqueController::class, 'show'])->name('packing-logistique.show');
+    // Création
+    Route::get('/packing-logistique/create/{packingList}', [PackingLogistiqueController::class, 'create'])->name('packing-logistique.create');
+    // Édition
+    Route::get('/packing-logistique/edit/{id}', [PackingLogistiqueController::class, 'edit'])->name('packing-logistique.edit');
+    // Enregistrement (création)
+    Route::post('/packing-logistique', [PackingLogistiqueController::class, 'store'])->name('packing-logistique.store');
+    // Enregistrement (mise à jour)
+    Route::put('/packing-logistique/{id}', [PackingLogistiqueController::class, 'update'])->name('packing-logistique.update');
+    // Suppression
+    Route::delete('/packing-logistique/{id}', [PackingLogistiqueController::class, 'destroy'])->name('packing-logistique.destroy');
+
+
+    //Route pour flux de production
+    Route::get('/fiche-production', [ProductionSheetController::class, 'index'])->name('production-sheet.index');
+    Route::post('/fiche-production', [ProductionSheetController::class, 'store'])->name('production-sheet.store');
+    Route::delete('/fiche-production/{id}', [ProductionSheetController::class, 'destroy'])->name('production-sheet.destroy');
+    Route::put('/fiche-production/{id}', [ProductionSheetController::class, 'update'])->name('production-sheet.update');
+    Route::get('/production-sheets/export', [ProductionSheetController::class, 'exportAll'])->name('production-sheet.export');
+    Route::get('/products/search', [ProductionSheetController::class, 'getProducts'])->name('products.search');
+    //la route pour faire l'autocomplition de client et se trouve en haut 
+    Route::get('/chefs/search', [ProductionSheetController::class, 'getChefs']);
+
+
+
+    // Routes pour la gestion des tâches
+    Route::resource('tasks', TaskController::class);
+    // Route pour les rapports
+    Route::get('tasks-reports', [TaskController::class, 'reports'])->name('tasks.reports');
+     
+
+
+    //Route pour la partie laquage
+    Route::get('/laquage/search-products', [LaquageController::class, 'searchProducts']);
+    Route::get('/laquage/search-clients', [LaquageController::class, 'searchClients']);
+    Route::get('/laquage/search-orders', [LaquageController::class, 'searchOrders']);
+    Route::get('/laquage/commande-details', [LaquageController::class, 'getCommandeDetails']);
+    Route::resource('laquage', LaquageController::class);
+    Route::post('/laquage/{laquage}/update-ordre', [LaquageController::class, 'updateOrdre'])->name('laquage.updateOrdre');
+
+
+    //Route pour declaration laquage 
+    Route::get('/declaration-laquage', [DeclarationLaquageController::class, 'index'])->name('declaration-laquage.index');
+    Route::post('/declaration-laquage', [DeclarationLaquageController::class, 'store'])->name('declaration-laquage.store');
+    Route::put('declaration-laquage/{declaration}', [DeclarationLaquageController::class, 'update'])->name('declaration-laquage.update');
+    Route::get('/declaration-laquage/history/{laquageId}', [DeclarationLaquageController::class, 'getHistory'])->name('declaration-laquage.history');
+    Route::delete('/declaration-laquage/delete-declaration/{declarationId}', [DeclarationLaquageController::class, 'destroyDeclaration'])->name('declaration-laquage.delete-declaration');
+
+
+    //Route pour la partie rebut de déclaration 
+    Route::prefix('laquage-rebut')->name('laquage-rebut.')->group(function () {
+    
+    // Page principale - liste des ordres
+    Route::get('/', [RebutLaquageController::class, 'index'])->name('index');
+    
+    // Enregistrer une nouvelle déclaration de rebut
+    Route::post('/store', [RebutLaquageController::class, 'store'])->name('store');
+    
+    // Modifier une déclaration de rebut
+    Route::put('/{id}', [RebutLaquageController::class, 'update'])->name('update');
+    
+    // Supprimer une déclaration de rebut
+    Route::delete('/{id}', [RebutLaquageController::class, 'destroy'])->name('destroy');
+    
+    // Historique des rebuts pour un OFID
+    Route::get('/history/{ofid}', [RebutLaquageController::class, 'history'])->name('history');
+    });
+
+
+
+
+
+
+
 
 
 

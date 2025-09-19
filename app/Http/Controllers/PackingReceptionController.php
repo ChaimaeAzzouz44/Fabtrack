@@ -11,7 +11,7 @@ use App\Models\PackingListItem;
 class PackingReceptionController extends Controller
 {
     /** Affiche la page Réception d’une packing-list */
-    public function show(string $id): View
+    /* public function show(string $id): View
     {
         $packingList = PackingList::with([
             'items.receptions'
@@ -19,7 +19,16 @@ class PackingReceptionController extends Controller
         
 
         return view('packing-reception.show', compact('packingList'));
-    }
+    } */
+   public function show(string $id): View
+{
+    $packingList = PackingList::with(['items' => function($query) {
+        $query->orderBy('pal_no'); // Tri des items par pal_no
+    }, 'items.receptions'])->findOrFail($id);
+
+    return view('packing-reception.show', compact('packingList'));
+}
+
 
     public function store(Request $request)
     {
@@ -48,7 +57,7 @@ class PackingReceptionController extends Controller
         return back()->with('success', 'Déclaration enregistrée ✔️');
     }
 
-    public function saveKgs(Request $request, $id)
+    /* public function saveKgs(Request $request, $id)
     {
         foreach ($request->input('pal_kgs', []) as $itemId => $kgs) {
             \App\Models\PackingListItem::where('id', $itemId)->update([
@@ -57,7 +66,21 @@ class PackingReceptionController extends Controller
         }
 
         return back()->with('success', 'Modifications enregistrées avec succès.');
+    } */
+   public function saveKgs(Request $request, $id)
+    {
+        foreach ($request->input('pal_kgs', []) as $itemId => $kgs) {
+            $statutPal = $request->input("statut_pal.$itemId", '_'); // valeur par défaut "_"
+
+            \App\Models\PackingListItem::where('id', $itemId)->update([
+                'pal_kgs' => $kgs,
+                'statut_pal' => $statutPal,
+            ]);
+        }
+
+        return back()->with('success', 'Modifications enregistrées avec succès.');
     }
+
         public function historique(PackingListItem $item)
     {
         return view('packing-reception.historique', [
@@ -116,6 +139,47 @@ class PackingReceptionController extends Controller
 
             return back()->with('success', 'Personnes mises à jour.');
         }
+        public function getReceptions(PackingListItem $item)
+        {
+            $receptions = $item->receptions->map(function ($reception) {
+                return [
+                    'id' => $reception->id,
+                    'datetime' => $reception->datetime,
+                    'boxes_received' => $reception->boxes_received,
+                    'pieces_received' => $reception->pieces_received,
+                ];
+            });
+
+            return response()->json([
+                'receptions' => $receptions
+            ]);
+        }
+        public function update(Request $request, Reception $reception)
+{
+     $reception = Reception::with(['packingListItem.packingList.items.receptions'])
+                         ->findOrFail($reception->id);
+
+    $data = $request->validate([
+        'datetime'             => 'required|date',
+        'boxes_received'       => 'required|integer|min:0',
+        'pieces_received'      => 'nullable|integer|min:0',
+    ]);
+
+    // Mettre à jour la réception
+    $reception->update([
+        'datetime'             => $data['datetime'],
+        'boxes_received'       => $data['boxes_received'],
+        'pieces_received'      => $data['pieces_received'] ?? 0,
+    ]);
+
+    // Mettre à jour le statut de la packing list
+    $reception->packingListItem->packingList->load('items.receptions');
+    $reception->packingListItem->packingList->updateStatus();
+
+    return back()->with('success', 'Réception modifiée avec succès ✔️');
+}
+
+
 
 
 

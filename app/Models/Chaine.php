@@ -15,6 +15,8 @@ class Chaine extends Model
         'responsable_QLTY_id',
         'chef_de_chaine_id',
         'nbr_operateur',
+        'created_by',
+        'updated_by',
     ];
 
     public function responsableQLTY()

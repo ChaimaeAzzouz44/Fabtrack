@@ -13,6 +13,8 @@ class ComponentChange extends Model
         'original_product_id',
         'new_product_id',
         'comment',
+        'created_by',
+        'updated_by',
     ];
 
     // Relation avec FabOrder

@@ -36,43 +36,56 @@
 
         <!-- Sidebar Menu -->
         <ul class="side-menu">
-            <!-- Administrator Only -->
-            @if(auth()->check() && auth()->user()->role->label === 'Administrateur')
+           
+            @if(auth()->user()->role->label === 'Administrateur')
+        {{-- Menu Administration --}}
+        <li class="slide">
+            <a class="side-menu__item" data-toggle="slide" href="#">
+                <i class="fa fa-users side-menu__icon"></i>
+                <span class="side-menu__label">Administration</span>
+                <i class="angle fe fe-chevron-down"></i>
+            </a>
+            <ul class="slide-menu">
+                <li><a class="slide-item" href="{{ route('list-users') }}">Utilisateurs</a></li>
+                <li><a class="slide-item" href="{{ route('roles') }}">Rôles</a></li>
+                <li><a class="slide-item" href="#">Permissions</a></li>
+            </ul>
+        </li>
 
-                {{-- Menu Administration --}}
-                <li class="slide">
-                    <a class="side-menu__item" data-toggle="slide" href="#">
-                        <i class="fa fa-users side-menu__icon"></i>
-                        <span class="side-menu__label">Administration</span>
-                        <i class="angle fe fe-chevron-down"></i>
-                    </a>
-                    <ul class="slide-menu">
-                        <li><a class="slide-item" href="{{ route('list-users') }}">Utilisateurs</a></li>
-                        <li><a class="slide-item" href="{{ route('roles') }}">Rôles</a></li>
-                        <li><a class="slide-item" href="#">Permissions</a></li>
-                    </ul>
-                </li>
+        {{-- Menu Éléments d'Entrée --}}
+        <li class="slide">
+            <a class="side-menu__item" data-toggle="slide" href="#">
+                <i class="fa fa-archive side-menu__icon"></i>
+                <span class="side-menu__label">Éléments d'Entrée</span>
+                <i class="angle fe fe-chevron-down"></i>
+            </a>
+            <ul class="slide-menu">
+                <li><a class="slide-item" href="{{ route('clients.index') }}">Clients</a></li>
+                <li><a class="slide-item" href="{{ route('chaine.index') }}">Chaines</a></li>
+                <li><a class="slide-item" href="{{ route('products.index') }}">Produits</a></li>
+                <li><a class="slide-item" href="{{ route('data_import.index') }}">Importation (Odoo)</a></li>
+            </ul>
+        </li>
 
-                {{-- Menu Éléments d'Entrée --}}
-                <li class="slide">
-                    <a class="side-menu__item" data-toggle="slide" href="#">
-                        <i class="fa fa-archive side-menu__icon"></i>
-                        <span class="side-menu__label">Éléments d'Entrée</span>
-                        <i class="angle fe fe-chevron-down"></i>
-                    </a>
-                    <ul class="slide-menu">
-                        <li><a class="slide-item" href="{{ route('clients.index') }}">Clients</a></li>
-                        <li><a class="slide-item" href="{{ route('chaine.index') }}">Chaines</a></li>
-                        <li><a class="slide-item" href="{{ route('products.index') }}">Produits</a></li>
-                        <li><a class="slide-item" href="{{ route('data_import.index') }}">Importation (Odoo)</a></li>
-                    </ul>
-                </li>
+    @elseif(auth()->user()->role->label === 'Planificatrice')
 
-            @endif
+        {{-- Menu Éléments d'Entrée pour Planificatrice --}}
+        <li class="slide">
+            <a class="side-menu__item" data-toggle="slide" href="#">
+                <i class="fa fa-archive side-menu__icon"></i>
+                <span class="side-menu__label">Éléments d'Entrée</span>
+                <i class="angle fe fe-chevron-down"></i>
+            </a>
+            <ul class="slide-menu">
+                <li><a class="slide-item" href="{{ route('clients.index') }}">Clients</a></li>
+            </ul>
+        </li>
+
+    @endif
 
             
             
-            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine']))
+            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine','Planificatrice']))
 
                 <li class="slide">
                     <a class="side-menu__item" data-toggle="slide" href="#">
@@ -114,7 +127,8 @@
 
            
             <!-- Fabrication Access -->
-            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine', 'Agent Qualité']))
+             <!-- Fabrication Access -->
+            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine', 'Agent Qualité','Planificatrice']))
 
                 <li class="slide">
                     <a class="side-menu__item" data-toggle="slide" href="#">
@@ -129,11 +143,15 @@
                                     Ordre de Fabrication
                                 </a>
                             </li>
+                           
+                        {{-- Rôle Planificatrice et Chef de Chaine peuvent voir Déclaration de Fabrication --}}
+                        @if(in_array(auth()->user()->role->label, ['Chef de Chaine', 'Administrateur', 'Planificatrice']))
                             <li>
                                 <a class="slide-item {{ request()->routeIs('fab_chain.index') ? 'active' : '' }}" href="{{ route('fab_chain.index') }}">
                                     Déclaration de Fabrication
                                 </a>
                             </li>
+                        @endif
                         @endif
                         @if(in_array(auth()->user()->role->label, ['Agent Qualité', 'Administrateur']))
                             <li>
@@ -162,7 +180,7 @@
 
      
             <!-- Reporting Section ( Only) -->
-            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine', 'Responsable Magasin', 'Responsable MagasinPF']))
+            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur', 'Chef de Chaine', 'Responsable Magasin', 'Responsable MagasinPF','Planificatrice']))
 
                 <li class="slide">
                     <a class="side-menu__item" data-toggle="slide" href="#">
@@ -198,45 +216,140 @@
                                 </a>
                             </li>
                         @endif
+                        {{-- Planificatrice uniquement peut voir Déclaration Sérigraphie --}}
+                        @if(auth()->user()->role->label === 'Planificatrice')
+                            <li>
+                                <a class="slide-item {{ request()->routeIs('serigraphie.index') ? 'active' : '' }}" href="{{ route('serigraphie.index') }}">
+                                    Déclaration Sérigraphie
+                                </a>
+                            </li>
+                        @endif
                     </ul>
                 </li>
 
             @endif
 
 
-            @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur']))
-    
-                <li class="slide">
-                    <a class="side-menu__item" data-toggle="slide" href="#">
-                        <i class="fa fa-boxes side-menu__icon"></i>
-                        <span class="side-menu__label">Magasin PF</span>
-                        <i class="angle fe fe-chevron-down"></i>
-                    </a>
-                    <ul class="slide-menu">
-                        <li>
-                            <a class="slide-item {{ request()->routeIs('proforma.index') ? 'active' : '' }}" href="{{ route('proforma.index') }}">
-                                Proforma Client
-                            </a>
-                        </li>
+           @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur','Responsable MagasinPF','Chef d\'equipe PF', 'Responsable transport','Planificatrice']))
+            <li class="slide">
+                <a class="side-menu__item" data-toggle="slide" href="#">
+                    <i class="fa fa-boxes side-menu__icon"></i>
+                    <span class="side-menu__label">Packing List</span>
+                    <i class="angle fe fe-chevron-down"></i>
+                </a>
+                <ul class="slide-menu">
+                    @if(in_array(auth()->user()->role->label, ['Administrateur','Responsable MagasinPF', 'Responsable transport','Planificatrice']))
                         <li>
                             <a class="slide-item {{ request()->routeIs('packing-lists.index') ? 'active' : '' }}" href="{{ route('packing-lists.index') }}">
                                 Packing List
                             </a>
                         </li>
+                    @endif
+
+                    @if(auth()->user()->role->label === 'Chef d\'equipe PF' || in_array(auth()->user()->role->label, ['Administrateur','Responsable MagasinPF','Responsable transport','Planificatrice']))
                         <li>
                             <a class="slide-item {{ request()->routeIs('packing-progression.index') ? 'active' : '' }}" href="{{ route('packing-progression.index') }}">
                                 Préparation
                             </a>
                         </li>
+                    @endif
+
+                    @if(auth()->user()->role->label === 'Chef d\'equipe PF' ||in_array(auth()->user()->role->label, ['Administrateur','Responsable MagasinPF','Responsable transport']))
                         <li>
-                            <a class="slide-item" href="#">
+                            <a class="slide-item {{ request()->routeIs('packing-logistique.index') ? 'active' : '' }}" href="{{ route('packing-logistique.index') }}">
                                 Fiche Logistique
                             </a>
                         </li>
-                    </ul>
-                </li>
+                    @endif
+                </ul>
+            </li>
+        @endif
 
-            @endif
+        
+      @if(auth()->check() && in_array(auth()->user()->role->label, ['Administrateur','Responsable MagasinPF','Chef d\'equipe PF','Planificatrice','Chef de Production']))
+    <li class="slide">
+        <a class="side-menu__item" data-toggle="slide" href="#">
+            <i class="fa fa-cogs side-menu__icon"></i> 
+            <span class="side-menu__label">Reception PF</span>
+            <i class="angle fe fe-chevron-down"></i>
+        </a>
+        <ul class="slide-menu">
+            <li>
+                <a class="slide-item" href="{{ route('production-sheet.index') }}">
+                    Fiche de Production
+                </a>
+
+            </li>
+            <li>
+                <a class="slide-item" href="javascript:void(0)">
+                    Bon Atelier
+                </a>
+            </li>
+            <li>
+                <a class="slide-item" href="javascript:void(0)">
+                    Bon de Sortie
+                </a>
+            </li>
+        </ul>
+    </li>
+@endif
+
+<!-- Task Management Section - Accessible à tous les rôles -->
+<li class="slide">
+    <a class="side-menu__item" data-toggle="slide" href="#">
+        <i class="fa fa-tasks side-menu__icon"></i>
+        <span class="side-menu__label">Gestion des Tâches</span>
+        <i class="angle fe fe-chevron-down"></i>
+    </a>
+    <ul class="slide-menu">
+        <li>
+            <a class="slide-item {{ request()->routeIs('tasks.index') ? 'active' : '' }}" href="{{ route('tasks.index') }}">
+                Plan d'action
+            </a>
+        </li>
+        <li>
+            <a class="slide-item {{ request()->routeIs('tasks.reports') ? 'active' : '' }}" href="{{ route('tasks.reports') }}">
+                Rapport
+            </a>
+        </li>
+    </ul>
+</li>
+
+@if(auth()->check() && auth()->user()->role->label === 'Administrateur')
+    <li class="slide">
+        <a class="side-menu__item" data-toggle="slide" href="#">
+            <i class="fa fa-spray-can side-menu__icon"></i>
+            <span class="side-menu__label">Laquage</span>
+            <i class="angle fe fe-chevron-down"></i>
+        </a>
+        <ul class="slide-menu">
+            <li>
+                <a class="slide-item {{ request()->routeIs('laquage.index') ? 'active' : '' }}" href="{{ route('laquage.index') }}">
+                    Création des ordres
+                </a>
+            </li>
+            <li>
+                <a class="slide-item {{ request()->routeIs('declaration-laquage.index') ? 'active' : '' }}" href="{{ route('declaration-laquage.index') }}">
+                    Déclaration Laquage
+                </a>
+            </li>
+            <li>
+                <a class="slide-item {{ request()->routeIs('laquage-rebut.index') ? 'active' : '' }}" href="{{ route('laquage-rebut.index') }}">
+                    Déclaration Rebut
+                </a>
+            </li>
+        </ul>
+    </li>
+@endif
+
+
+
+
+
+
+
+
+
 
         </ul>
     </div>

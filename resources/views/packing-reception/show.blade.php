@@ -25,15 +25,15 @@
         font-weight: 500;
     }
     .table thead th {
-            font-weight: 800 !important;     /* gras fort */
-            font-size: 10px !important;      /* plus grand */
-            color: #212529 !important;       /* texte foncé */
-            background-color: #b4b0b0 !important; /* gris clair optionnel */
-            vertical-align: middle !important;
-            padding-top: 10px !important;
-            padding-bottom: 10px !important;
-            text-transform: uppercase;       /* optionnel : tout en majuscules */
-        }
+        font-weight: 700 !important;     /* gras fort */
+        font-size: 10px !important;      /* plus grand */
+        color: #212529 !important;       /* texte foncé */
+        background-color: #b4b0b0 !important; /* gris clair optionnel */
+        vertical-align: middle !important;
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+        text-transform: uppercase;       /* optionnel : tout en majuscules */
+    }
     .table td {
         font-size: 13px !important;  /* Optionnel : texte un peu plus petit */
         padding-top: 2px !important;
@@ -52,7 +52,7 @@
         border-radius: 0 !important;
         box-shadow: none !important;
     }
-    .table td:nth-child(3), .table th:nth-child(3) {
+    .table td:nth-child(5), .table th:nth-child(5) {
     min-width: 400px;
     max-width: 600px;
     white-space: normal;
@@ -98,6 +98,38 @@
         margin: 0;
         cursor: pointer;
     }
+    .badge-light {
+        background-color: #f0f0f0;
+        color: #333;
+    }
+    .badge-success {
+        background-color: #4CAF50;
+        color: white;
+    }
+    .badge-warning {
+        background-color: #FF9800;
+        color: white;
+    }
+    .statut-pal-select {
+        font-weight: bold;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 2px 6px;
+        text-align-last: center;
+    }
+    .bg-er {
+    background-color: #dc3545 !important; /* Bootstrap red */
+    color: white !important;
+    font-weight: bold;
+}
+
+
+    .statut-pal-c { background-color: #FF9800; }  /* vert C */
+    .statut-pal-o { background-color: #4CAF50; }  /* orange O */
+    .statut-pal-underscore { background-color: #dee2e6; color: #444; } /* gris _ */
+
+
 
   
 
@@ -164,6 +196,8 @@
                     <thead class="table-light">
                         <tr>
                             <th>PAL N°</th>
+                            <th>TYPE PAL</th>
+                            <th>STATUT PAL</th>
                             <th>PAL KGS</th>
                             <th>DÉSIGNATION</th>
                             <th>QUANTITÉ</th>
@@ -231,12 +265,27 @@
                         <tr data-pal="{{ $item->pal_no }}" data-status="{{ $statusSlug }}">
 
                             <td>{{ $item->pal_no }}</td>
+                            <td class="{{ $item->type_pal === 'ER' ? 'bg-danger text-white font-weight-bold' : '' }}">
+                                {{ $item->type_pal }}
+                            </td>
+
+
+                            <td class="text-center">
+                                <select name="statut_pal[{{ $item->id }}]"
+                                        class="form-select form-select-sm statut-pal-select"
+                                        data-value="{{ $item->statut_pal }}"
+                                        style="width: 60px; text-align: center;">
+                                    <option value="_" {{ $item->statut_pal == '_' ? 'selected' : '' }}>_</option>
+                                    <option value="O" {{ $item->statut_pal == 'O' ? 'selected' : '' }}>O</option>
+                                    <option value="C" {{ $item->statut_pal == 'C' ? 'selected' : '' }}>C</option>
+                                </select>
+                            </td>
                             <td>
                                 <input type="number"
                                     step="0.01"
                                     name="pal_kgs[{{ $item->id }}]"
                                     class="form-control form-control-sm"
-                                    style="max-width: 80px;"
+                                    style="max-width: 100px;"
                                     value="{{ $item->pal_kgs }}">
                             </td>
 
@@ -263,6 +312,13 @@
                                     data-designation="{{ $item->designation }}">
                                     Déclarer
                                 </button>
+                                 <button type="button"
+                                    class="btn btn-sm btn-secondary btn-modifier ml-1"
+                                    data-item-id="{{ $item->id }}"
+                                    data-pal-no="{{ $item->pal_no }}"
+                                    data-designation="{{ $item->designation }}">
+                                    Modifier
+                                </button>
                                 <button type="button"
                                     class="btn btn-sm btn-info btn-historique"
                                     data-item-id="{{ $item->id }}">
@@ -275,6 +331,7 @@
                                     data-persons="{{ json_encode($item->latestReception?->persons ?? []) }}">
                                     👤
                                 </button>
+                                
 
                             </td>
                         </tr>
@@ -399,6 +456,63 @@
   </div>
 </div>
 
+<!-- Modal Modification -->
+<div class="modal fade" id="modificationModal" tabindex="-1">
+  <div class="modal-dialog">
+     <form id="modificationForm" method="POST" action="">
+        @csrf
+        @method('PUT')
+
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Modifier la déclaration</h5>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                {{-- champs cachés --}}
+                <input type="hidden" name="reception_id" id="modal_reception_id">
+                <input type="hidden" name="packing_list_item_id" id="modal_modif_item_id">
+
+                <div class="mb-2">
+                    <strong>Palette N° :</strong> <span id="display_modif_pal_no"></span><br>
+                    <strong>Désignation :</strong> <span id="display_modif_designation"></span>
+                </div>
+
+                {{-- Sélecteur de réception --}}
+                <div class="form-group">
+                    <label>Sélectionner la réception à modifier</label>
+                    <select name="selected_reception" id="receptionSelect" class="form-control" required>
+                        <option value="">Choisir une réception...</option>
+                    </select>
+                </div>
+
+                {{-- Date/heure --}}
+                <div class="form-group">
+                    <label>Date et heure de réception</label>
+                    <input type="datetime-local" name="datetime" id="modif_datetime" class="form-control" required>
+                </div>
+
+                {{-- Boxes / Pièces --}}
+                <div class="form-group">
+                    <label>Boxes réceptionnées</label>
+                    <input type="number" name="boxes_received" id="modif_boxes" class="form-control" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Pièces réceptionnées (optionnel)</label>
+                    <input type="number" name="pieces_received" id="modif_pieces" class="form-control" min="0">
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-primary">Modifier</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+            </div>
+        </div>
+     </form>
+  </div>
+</div>
 
 
 @section('js')
@@ -554,6 +668,100 @@ document.querySelectorAll('.btn-edit-personnes').forEach(btn => {
 });
 
 </script>
+<script>
+document.querySelectorAll('.btn-modifier').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const itemId = btn.dataset.itemId;
+        const palNo = btn.dataset.palNo;
+        const designation = btn.dataset.designation;
+
+        // Remplir les informations de base
+        document.getElementById('modal_modif_item_id').value = itemId;
+        document.getElementById('display_modif_pal_no').textContent = palNo;
+        document.getElementById('display_modif_designation').textContent = designation;
+
+        // Charger les réceptions existantes pour cet item
+        fetch(`/packing-reception/receptions/${itemId}`)
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById('receptionSelect');
+                select.innerHTML = '<option value="">Choisir une réception...</option>';
+                
+                data.receptions.forEach(reception => {
+                    const option = document.createElement('option');
+                    option.value = reception.id;
+                    option.textContent = `${reception.datetime} - ${reception.boxes_received} boxes, ${reception.pieces_received} pièces`;
+                    option.dataset.datetime = reception.datetime;
+                    option.dataset.boxes = reception.boxes_received;
+                    option.dataset.pieces = reception.pieces_received;
+                    select.appendChild(option);
+                });
+
+                $('#modificationModal').modal('show');
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                alert('Erreur lors du chargement des réceptions');
+            });
+    });
+});
+
+// Remplir automatiquement les champs quand on sélectionne une réception
+document.getElementById('receptionSelect').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    if (selectedOption.value) {
+        document.getElementById('modal_reception_id').value = selectedOption.value;
+        document.getElementById('modif_datetime').value = selectedOption.dataset.datetime;
+        document.getElementById('modif_boxes').value = selectedOption.dataset.boxes;
+        document.getElementById('modif_pieces').value = selectedOption.dataset.pieces;
+    } else {
+        // Vider les champs si aucune réception sélectionnée
+        document.getElementById('modal_reception_id').value = '';
+        document.getElementById('modif_datetime').value = '';
+        document.getElementById('modif_boxes').value = '';
+        document.getElementById('modif_pieces').value = '';
+    }
+});
+// Remplir automatiquement les champs quand on sélectionne une réception
+document.getElementById('receptionSelect').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    if (selectedOption.value) {
+        document.getElementById('modal_reception_id').value = selectedOption.value;
+        document.getElementById('modif_datetime').value = selectedOption.dataset.datetime;
+        document.getElementById('modif_boxes').value = selectedOption.dataset.boxes;
+        document.getElementById('modif_pieces').value = selectedOption.dataset.pieces;
+        
+        // Définir l'action du formulaire avec l'ID de la réception
+        document.getElementById('modificationForm').action = `/reception-declaration/${selectedOption.value}`;
+    } else {
+        // Vider les champs si aucune réception sélectionnée
+        document.getElementById('modal_reception_id').value = '';
+        document.getElementById('modif_datetime').value = '';
+        document.getElementById('modif_boxes').value = '';
+        document.getElementById('modif_pieces').value = '';
+        document.getElementById('modificationForm').action = '';
+    }
+});
+
+
+</script>
+<script>
+    document.querySelectorAll('.statut-pal-select').forEach(select => {
+        const updateColor = (el) => {
+            el.classList.remove('statut-pal-c', 'statut-pal-o', 'statut-pal-underscore');
+            switch (el.value) {
+                case 'C': el.classList.add('statut-pal-c'); break;
+                case 'O': el.classList.add('statut-pal-o'); break;
+                case '_': el.classList.add('statut-pal-underscore'); break;
+            }
+        };
+
+        updateColor(select); // initial
+
+        select.addEventListener('change', () => updateColor(select)); // dynamique
+    });
+</script>
+
 
 @endsection
 @endsection

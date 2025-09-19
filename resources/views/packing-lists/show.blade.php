@@ -1,7 +1,7 @@
 @extends('layouts.master')
+
 @section('css')
 <style>
-   
     .info-box {
         border: 2px solid #dee2e6;
         padding: 12px 18px;
@@ -16,6 +16,37 @@
     .info-box div {
         font-weight: 500;
     }
+    .info-box {
+    border: 2px solid #dee2e6;
+    padding: 12px 18px;
+    border-radius: 8px;
+    background-color: #f8f9fa;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 15px;
+}
+
+.info-box > div {
+    font-weight: 500;
+    flex: 1 1 auto;
+    min-width: 180px;
+}
+
+.info-box .w-100 {
+    flex: 0 0 100%;
+    min-width: 100%;
+    margin-top: 5px;
+}
+
+.instruction-line {
+    background: #ffffff;
+    border-left: 4px solid #007bff;
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
 </style>
 @endsection
 
@@ -38,7 +69,32 @@
             <div><strong>Client :</strong> {{ $packingList->client }}</div>
             <div><strong>Container :</strong> {{ $packingList->container }}</div>
             <div><strong>Date :</strong> {{ $packingList->date->format('d/m/Y') }}</div>
+
+            @if($packingList->clientModel)
+                <div class="instruction-line w-100">
+                    <strong>Instruction Production :</strong>
+                    {{ $packingList->clientModel->instruction ?? '-' }}
+                </div>
+                <div class="instruction-line w-100">
+                    <strong>Instruction Logistique :</strong>
+                    {{ $packingList->clientModel->instruction_logistique ?? '-' }}
+                </div>
+            @endif
         </div>
+
+
+            {{-- Séparer les items valides et "Vrac" --}}
+            @php
+                // Séparer les palettes valides
+                $validItems = $packingList->items->filter(function($item) {
+                    return $item->pal_no != 0 && $item->pal_no != '0';  // Filtrer les palettes "Vrac"
+                });
+
+                // Séparer les palettes "Vrac"
+                $vracItems = $packingList->items->filter(function($item) {
+                    return $item->pal_no == 0 || $item->pal_no == '0';  // Filtrer les "Vrac"
+                });
+            @endphp
 
             <div class="table-responsive">
                 <table class="table table-bordered">
@@ -53,9 +109,22 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($packingList->items as $item)
+                        {{-- Afficher les palettes valides --}}
+                        @foreach($validItems as $item)
                             <tr>
                                 <td>{{ $item->pal_no }}</td>
+                                <td>{{ $item->pal_kgs }}</td>
+                                <td>{{ $item->designation }}</td>
+                                <td>{{ $item->quantity }}</td>
+                                <td>{{ $item->boxes }}</td>
+                                <td>{{ $item->pieces }}</td>
+                            </tr>
+                        @endforeach
+
+                        {{-- Afficher les palettes "Vrac" à la fin --}}
+                        @foreach($vracItems as $item)
+                            <tr>
+                                <td>Vrac</td>  {{-- Affiche "Vrac" à la place de 0 --}}
                                 <td>{{ $item->pal_kgs }}</td>
                                 <td>{{ $item->designation }}</td>
                                 <td>{{ $item->quantity }}</td>

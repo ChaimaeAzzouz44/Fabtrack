@@ -7,6 +7,7 @@ use App\Models\FabOrder;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 class ComponentChangeController extends Controller
 {
@@ -73,7 +74,8 @@ class ComponentChangeController extends Controller
                 'nom_du_produit' => trim($request->nom_du_produit),
                 'original_product_id' => $request->original_product_id,
                 'new_product_id' => $request->new_product_id,
-                'comment' => $request->comment
+                'comment' => $request->comment,
+                'created_by' => Auth::id(),
             ]);
 
             return redirect()->back()->with('success', 'Changement de composant ajouté avec succès');
@@ -101,7 +103,8 @@ class ComponentChangeController extends Controller
                 'nom_du_produit' => trim($request->nom_du_produit),
                 'original_product_id' => $request->original_product_id,
                 'new_product_id' => $request->new_product_id,
-                'comment' => $request->comment
+                'comment' => $request->comment,
+                'updated_by' => Auth::id(),
             ]);
 
             return redirect()->route('component-changes.index')->with('success', 'Composant mis à jour avec succès.');

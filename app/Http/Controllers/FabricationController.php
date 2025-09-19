@@ -118,12 +118,14 @@ class FabricationController extends Controller
 
     public function update(Request $request)
     {
+        \Log::info('Update request payload', $request->all());
         $request->validate([
             'id' => 'required|exists:fabrication,id',
             'Lot_Jus' => 'nullable|string|max:255',
             'Valid_date' => 'nullable|date',
             'effectif_Reel' => 'nullable|integer|min:0',
             'date_fabrication' => 'nullable|date',
+            'End_Fab_date' => 'nullable|date',
             'Pf_Qty' => 'nullable|integer|min:0',
             'Sf_Qty' => 'nullable|integer|min:0',
             'Set_qty' => 'nullable|integer|min:0',
@@ -706,12 +708,12 @@ public function generateAnomalyChartSummary(Request $request)
             }
             
             // Check if the status is 'Réalisé'
-            if ($fabOrder->Statut_of !== 'Réalisé') {
-                return response()->json([
-                    'success' => false, 
-                    'message' => 'Seuls les OF avec le statut "Réalisé" peuvent être clôturés'
-                ], 400);
-            }
+            //if ($fabOrder->Statut_of !== 'Réalisé') {
+            //    return response()->json([
+             //       'success' => false, 
+            //        'message' => 'Seuls les OF avec le statut "Réalisé" peuvent être clôturés'
+             //   ], 400);
+           // }
             
             // Update the status to 'Cloturé'
             $fabOrder->update(['Statut_of' => 'Cloturé']);
@@ -741,7 +743,7 @@ public function generateAnomalyChartSummary(Request $request)
                 'fab_orders.chaineID',
                 'fab_orders.saleOrderId',
                 'fab_orders.statut_of',
-                'clients.name as client_name',
+                'clients.designation as client_name',
                 'fab_orders.Pf_Qty as pf_total',
                 'fab_orders.Set_qty as set_total',
                 'fab_orders.Tester_qty as tester_total',
@@ -751,7 +753,9 @@ public function generateAnomalyChartSummary(Request $request)
                 DB::raw('SUM(fabrication.Tester_qty) as tester_done'),
                 DB::raw('MAX(fabrication.created_at) as created_at'),
                 DB::raw('MIN(fabrication.date_fabrication) as fab_start'),
-                DB::raw('MAX(fabrication.End_Fab_date) as fab_end')
+                DB::raw('MAX(fabrication.End_Fab_date) as fab_end'),
+                DB::raw('MIN(fabrication.date_fabrication) as date_fabrication'),
+                DB::raw('MAX(fabrication.End_Fab_date) as End_Fab_date')
             )
             ->groupBy(
                 'fab_orders.OFID',
@@ -759,7 +763,7 @@ public function generateAnomalyChartSummary(Request $request)
                 'fab_orders.chaineID',
                 'fab_orders.saleOrderId',
                 'fab_orders.statut_of',
-                'clients.name',
+                'clients.designation',
                 'fab_orders.Pf_Qty',
                 'fab_orders.Set_qty',
                 'fab_orders.Tester_qty',
@@ -770,14 +774,30 @@ public function generateAnomalyChartSummary(Request $request)
             ->map(function ($item) {
                 $item->created_date = $item->created_at ? \Carbon\Carbon::parse($item->created_at)->format('Y-m-d') : null;
 
-                if ($item->fab_start && $item->fab_end) {
-                    $start = new \DateTime($item->fab_start);
-                    $end = new \DateTime($item->fab_end);
-                    $diff = $end->diff($start);
-                    $item->fab_time = $diff->h . 'h ' . $diff->i . 'min';
-                } else {
-                    $item->fab_time = '-';
+                // Corrected fab_time calculation: sum all durations for this OFID
+                $fabrications = \App\Models\Fabrication::where('OFID', $item->OFID)->get();
+                $totalMinutes = 0;
+                foreach ($fabrications as $fab) {
+                    if ($fab->date_fabrication && $fab->End_Fab_date) {
+                        $start = new \DateTime($fab->date_fabrication);
+                        $end = new \DateTime($fab->End_Fab_date);
+                        $diff = $end->getTimestamp() - $start->getTimestamp();
+                        if ($diff > 0) {
+                            $totalMinutes += intdiv($diff, 60);
+                        }
+                    }
                 }
+                $hours = intdiv($totalMinutes, 60);
+                $minutes = $totalMinutes % 60;
+                $item->fab_time = $hours . 'h ' . $minutes . 'min';
+
+                // Add fab_date_pairs for highlighting in Blade
+                $item->fab_date_pairs = $fabrications->map(function($fab) {
+                    return [
+                        'start' => $fab->date_fabrication,
+                        'end' => $fab->End_Fab_date,
+                    ];
+                })->toArray();
 
                 return $item;
             });
@@ -787,8 +807,6 @@ public function generateAnomalyChartSummary(Request $request)
             ->select('users.name as chef_name', 'chaine.id as chaine_id')
             ->groupBy('users.name', 'chaine.id')
             ->get();
-
-
 
         return view('fab_orders.suiver-fabrication', compact('data', 'chefs'));
     }

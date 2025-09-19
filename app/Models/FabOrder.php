@@ -15,7 +15,7 @@ class FabOrder extends Model
         'OFID', 'Prod_ID','prod_ref','prod_name', 'chaineID', 'saleOrderId', 'creation_date_Of',
         'client_id', 'Pf_Qty', 'Sf_Qty', 'Set_qty', 'Tester_qty', 'Lot_Set',
         'instruction', 'Comment_chaine','date_fabrication',
-         'End_Prod', 'Statut_of','comment',
+         'End_Prod', 'Statut_of','comment', 'created_by', 'updated_by',
 
     ];
     protected function casts(): array

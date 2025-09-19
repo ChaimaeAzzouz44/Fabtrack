@@ -13,7 +13,9 @@ class Anomaly extends Model
     protected $primaryKey = 'AnoID'; // Explicitly set the primary key
 
 
-    protected $fillable = ['Libele'];
+    //protected $fillable = ['Libele'];
+    protected $fillable = ['Libele', 'created_by'];
+
 
     public $timestamps = true; // Ensure timestamps are handled correctly
 }

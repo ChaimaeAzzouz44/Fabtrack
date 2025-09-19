@@ -23,6 +23,7 @@
                     @method('PUT')
 
                     <input type="hidden" id="packing-list-id" value="{{ $packingList->id }}">
+                    <input type="hidden" name="deleted_items" id="deleted-items-edit">
 
                     {{-- Champ principaux --}}
                     <div class="row mb-3">
@@ -52,6 +53,7 @@
                             <thead>
                                 <tr>
                                     <th>PAL N°</th>
+                                    <th>TYPE PAL</th> 
                                     <th>PAL KGS</th>
                                     <th style="width:50%">DESIGNATION</th>
                                     <th>QUANTITY</th>
@@ -63,7 +65,16 @@
                             <tbody id="items-body-edit">
                                 @foreach($packingList->items as $index => $item)
                                 <tr>
+                                    @if(isset($item->id))
+                                        <input type="hidden" name="items[{{ $index }}][id]" value="{{ $item->id }}">
+                                    @endif
                                     <td><input type="text" class="form-control pal-no-field" name="items[{{ $index }}][pal_no]" value="{{ $item->pal_no }}" required></td>
+                                    <td>
+                                        <select class="form-control" name="items[{{ $index }}][type_pal]">
+                                            <option value="_" {{ $item->type_pal == '_' ? 'selected' : '' }}>_</option>
+                                            <option value="ER" {{ $item->type_pal == 'ER' ? 'selected' : '' }}>ER</option>
+                                        </select>
+                                    </td>
                                     <td><input type="number" step="0.01" class="form-control" name="items[{{ $index }}][pal_kgs]" value="{{ $item->pal_kgs }}"></td>
                                     <td><input type="text" class="form-control designation-input" name="items[{{ $index }}][designation]" value="{{ $item->designation }}" required></td>
                                     <td><input type="number" class="form-control quantity-field" name="items[{{ $index }}][quantity]" value="{{ $item->quantity }}" readonly></td>
@@ -78,9 +89,11 @@
 
                     <div class="d-flex justify-content-between align-items-center mt-3">
                         <div>
-                            <button type="button" class="btn btn-secondary me-2" id="add-row-edit">Ajouter une ligne</button>
+                            <input type="number" id="row-count-input" class="form-control d-inline-block me-2" style="width: 100px;" placeholder="Nb lignes" min="1" value="1">
+                            <button type="button" class="btn btn-secondary me-2" id="add-row-edit">Ajouter</button>
                             <button type="submit" class="btn btn-primary">Mettre à jour</button>
                         </div>
+
 
                         <a href="{{ route('packing-lists.index') }}" class="btn btn-secondary">Fermer</a>
 
@@ -146,7 +159,7 @@ new Sortable(document.getElementById('items-body-edit'), {
 
 
 // Ajouter une nouvelle ligne
-document.getElementById('add-row-edit').addEventListener('click', function() {
+/* document.getElementById('add-row-edit').addEventListener('click', function() {
     const tbody = document.getElementById('items-body-edit');
     const tr = document.createElement('tr');
     tr.innerHTML = `
@@ -155,18 +168,57 @@ document.getElementById('add-row-edit').addEventListener('click', function() {
         <td><input type="text" class="form-control designation-input" name="items[${rowIdx}][designation]" required></td>
         <td><input type="number" class="form-control quantity-field" name="items[${rowIdx}][quantity]" readonly></td>
         <td><input type="number" class="form-control boxes-field" name="items[${rowIdx}][boxes]"></td>
-        <td><input type="number" class="form-control pieces-field" name="items[${rowIdx}][pieces]"></td>
+        <td><input type="number" class="form-control pieces-field" name="items[${rowIdx}][pieces]" value="48"></td>
         <td><button type="button" class="btn btn-danger btn-sm remove-row">&times;</button></td>
     `;
     tbody.appendChild(tr);
     rowIdx++;
     sortAllRowsByPalNoEdit();
+}); */
+
+document.getElementById('add-row-edit').addEventListener('click', function () {
+    const tbody = document.getElementById('items-body-edit');
+    const countInput = document.getElementById('row-count-input');
+    const numRowsToAdd = parseInt(countInput.value) || 1;
+
+    for (let i = 0; i < numRowsToAdd; i++) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><input type="text" class="form-control pal-no-field" name="items[${rowIdx}][pal_no]" required></td>
+            <td>
+                <select class="form-control" name="items[${rowIdx}][type_pal]">
+                    <option value="_" selected>_</option>
+                    <option value="ER">ER</option>
+                </select>
+            </td>
+            <td><input type="number" step="0.01" class="form-control" name="items[${rowIdx}][pal_kgs]"></td>
+            <td><input type="text" class="form-control designation-input" name="items[${rowIdx}][designation]" required></td>
+            <td><input type="number" class="form-control quantity-field" name="items[${rowIdx}][quantity]" readonly></td>
+            <td><input type="number" class="form-control boxes-field" name="items[${rowIdx}][boxes]"></td>
+            <td><input type="number" class="form-control pieces-field" name="items[${rowIdx}][pieces]" value="48"></td>
+            <td><button type="button" class="btn btn-danger btn-sm remove-row">&times;</button></td>
+        `;
+        tbody.appendChild(tr);
+        rowIdx++;
+    }
+
+    sortAllRowsByPalNoEdit();
 });
+
 
 // Supprimer une ligne
 document.getElementById('items-table-edit').addEventListener('click', function(e) {
     if (e.target.classList.contains('remove-row')) {
-        e.target.closest('tr').remove();
+        const row = e.target.closest('tr');
+        const idInput = row.querySelector('input[name*="[id]"]');
+        if (idInput) {
+            // Add the ID to the deleted_items hidden input
+            let deleted = document.getElementById('deleted-items-edit').value;
+            let ids = deleted ? deleted.split(',') : [];
+            ids.push(idInput.value);
+            document.getElementById('deleted-items-edit').value = ids.join(',');
+        }
+        row.remove();
     }
 });
 

@@ -23,7 +23,9 @@ class ConformityDetail extends Model
         'default',
         'AnoId',
         'Component',
-        'Qty_NC'
+        'Qty_NC',
+        'created_by',
+        'updated_by',
     ];
 
     /**

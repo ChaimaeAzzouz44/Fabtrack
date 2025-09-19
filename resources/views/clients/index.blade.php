@@ -12,6 +12,49 @@
             padding-bottom: 10px !important;
             text-transform: uppercase;
         }
+        .table td,
+        .table th {
+            vertical-align: top;
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        .table th:nth-child(1),
+        .table td:nth-child(1) {
+            width: 15%;
+            min-width: 150px;
+        }
+
+        .table th:nth-child(2),
+        .table td:nth-child(2) {
+            width: 40%;
+        }
+
+        .table th:nth-child(3),
+        .table td:nth-child(3) {
+            width: 30%;
+        }
+
+        .table th:nth-child(4),
+        .table td:nth-child(4) {
+            width: 10%;
+            text-align: center;
+        }
+        .table td,
+        .table th {
+            border-right: 1px solid #ccc !important;
+            vertical-align: top;
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        /* Supprimer la bordure droite sur la dernière colonne */
+        .table td:last-child,
+        .table th:last-child {
+            border-right: none !important;
+        }
+
+
 
     </style>
 @endsection
@@ -59,7 +102,8 @@
                             <thead>
                             <tr>
                                 <th>Client</th>
-                                <th>Instruction</th>
+                                <th>Instruction production</th>
+                                <th>Instruction logistique</th>
                                 <th>Action</th>
 
                             </tr>
@@ -69,15 +113,20 @@
                                 <tr>
                                     <td>{{ $client->name }}</td>
                                     <td>{{ $client->instruction }}</td>
+                                    <td>{{ $client->instruction_logistique }}</td>
                                     <td>
                                         <!-- Edit Button -->
-                                        <button data-target="#editModal{{ $client->id }}" data-toggle="modal" class="btn btn-success ">
-                                            Modifier</i>
+                                        <button data-target="#editModal{{ $client->id }}" data-toggle="modal" class="btn btn-success btn-sm" title="Modifier">
+                                            <i class="bi bi-pencil-square"></i>
                                         </button>
+
                                         <form action="{{ route('clients.destroy', $client) }}" method="POST" style="display:inline;">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-danger " onclick="return confirm('Delete this client?')">Supprimer</button>
+                                            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Delete this client?')" title="Supprimer">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+
                                         </form>
                                         </a>
 
@@ -100,8 +149,13 @@
                                                     </div>
 
                                                     <div class="form-group">
-                                                        <label for="instruction{{ $client->id }}">Instruction</label>
+                                                        <label for="instruction{{ $client->id }}">Instruction production</label>
                                                         <textarea id="instruction{{ $client->id }}" name="instruction" class="form-control" required>{{ old('instruction', $client->instruction) }}</textarea>
+                                                    </div>
+
+                                                    <div class="form-group">
+                                                        <label for="instruction_logistique{{ $client->id }}">Instruction logistique</label>
+                                                        <textarea id="instruction_logistique{{ $client->id }}" name="instruction_logistique" class="form-control" required>{{ old('instruction_logistique', $client->instruction_logistique) }}</textarea>
                                                     </div>
 
                                                     <button type="submit" class="btn btn-primary">Modifier Client</button>
@@ -139,6 +193,10 @@
                             <div class="form-group">
                                 <label for="instruction">Instruction</label>
                                 <input type="text" id="instruction" name="instruction" class="form-control"  required>
+                            </div>
+                            <div class="form-group">
+                                <label for="instruction">Instruction logistique</label>
+                                <input type="text" id="instruction_logistique" name="instruction_logistique" class="form-control"  required>
                             </div>
                             <button type="submit" class="btn btn-primary">Ajouter Client</button>
                         </form>

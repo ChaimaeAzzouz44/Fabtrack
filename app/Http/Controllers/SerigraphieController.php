@@ -6,6 +6,13 @@ use Illuminate\Http\Request;
 use App\Models\SerigraphieDeclaration;
 use Illuminate\Support\Facades\DB;
 use App\Models\SeriQuality;
+use App\Models\SerigraphieRebut;
+use App\Models\Component;
+use App\Models\DefaultEntry;
+
+// Ajouter ces imports en haut de votre contrôleur
+use App\Models\Product;
+
 
 class SerigraphieController extends Controller
 {
@@ -154,6 +161,142 @@ class SerigraphieController extends Controller
 
         return redirect()->route('serigraphie.index')->with('success', 'Déclaration enregistrée.');
     }
+
+
+
+
+
+   
+
+/**
+ * Récupérer les composants pour un produit
+ */
+public function getComponents(Request $request)
+{
+    try {
+        $productName = $request->get('product_name');
+        
+        // Récupérer les composants depuis votre table Product
+        $components = Product::where('product_name', $productName)
+            ->select('id', 'component_name', 'component_code')
+            ->get();
+            
+        return response()->json($components);
+    } catch (\Exception $e) {
+        return response()->json(['error' => 'Erreur lors du chargement des composants'], 500);
+    }
+}
+
+/**
+ * Récupérer la liste des défauts
+ */
+/**
+ * Récupérer la liste des défauts (Alternative)
+ */
+public function getDefauts()
+{
+    try {
+        // Récupérer tous les défauts
+        $allDefauts = DefaultEntry::select('id', 'label')
+            ->orderBy('label')
+            ->get();
+            
+        // Supprimer les doublons basés sur le label
+        $defauts = $allDefauts->unique('label')->values();
+            
+        return response()->json($defauts);
+    } catch (\Exception $e) {
+        return response()->json(['error' => 'Erreur lors du chargement des défauts'], 500);
+    }
+}
+
+/**
+ * Enregistrer un rebut
+ */
+public function storeRebut(Request $request)
+{
+    $validated = $request->validate([
+        'OFID' => 'required|string',
+        'date_declaration' => 'required|date',
+        'quantite' => 'required|integer|min:1',
+        'composant_id' => 'nullable|integer', // Changé de exists:components,id
+        'defaut_id' => 'nullable|integer',    // Changé de exists:default_entries,id
+        'commentaire' => 'nullable|string',
+    ]);
+
+    try {
+        // Vérifier que l'OFID existe dans ofplanning
+        $planning = DB::table('ofplanning')->where('OFID', $validated['OFID'])->first();
+        if (!$planning) {
+            return response()->json([
+                'success' => false,
+                'message' => 'OFID introuvable.'
+            ], 404);
+        }
+
+        SerigraphieRebut::create($validated);
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Rebut enregistré avec succès.'
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de l\'enregistrement: ' . $e->getMessage()
+        ], 500);
+    }
+}
+
+/**
+ * Récupérer les rebuts par OFID
+ */
+/**
+ * Récupérer les rebuts par OFID (Version améliorée)
+ */
+/**
+ * Récupérer les rebuts par OFID
+ */
+public function getRebutsByOFID($encodedOFID)
+{
+    try {
+        // Décoder l'OFID comme pour les autres méthodes
+        $ofid = base64_decode($encodedOFID);
+        
+        // Log pour debug
+        \Log::info('getRebutsByOFID - OFID encodé: ' . $encodedOFID);
+        \Log::info('getRebutsByOFID - OFID décodé: ' . $ofid);
+        
+        $rebuts = SerigraphieRebut::with(['composant', 'defaut'])
+            ->where('OFID', $ofid)
+            ->orderBy('date_declaration', 'desc')
+            ->get();
+        
+        \Log::info('Rebuts trouvés: ' . $rebuts->count());
+            
+        return response()->json($rebuts);
+    } catch (\Exception $e) {
+        \Log::error('Erreur getRebutsByOFID: ' . $e->getMessage());
+        
+        return response()->json([
+            'error' => 'Erreur lors du chargement des rebuts',
+            'message' => $e->getMessage()
+        ], 500);
+    }
+}
+
+/**
+ * Supprimer un rebut
+ */
+public function deleteRebut($id)
+{
+    try {
+        SerigraphieRebut::destroy($id);
+        return response()->json(['success' => true]);
+    } catch (\Exception $e) {
+        return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+    }
+}
 
 
 }

@@ -13,11 +13,20 @@ class Client extends Model
 
     protected $fillable = [
         'name',
-        'instruction'
+        'designation',
+        'instruction',
+        'instruction_logistique',
+        'created_by',
+        'updated_by',
     ];
 
     public function fabOrders()
     {
         return $this->hasMany(FabOrder::class, 'client_id');
+    }
+    // Relation avec les packing lists
+    public function packingLists()
+    {
+        return $this->hasMany(PackingList::class, 'client', 'designation');
     }
 }

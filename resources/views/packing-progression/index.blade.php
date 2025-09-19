@@ -108,8 +108,8 @@
                         <thead>
                             <tr>
                                 <th>Proforma</th>
-                                <th>Container</th>
                                 <th>Client</th>
+                                <th>Container</th>
                                 <th>Date</th>
                                 <th>Status</th>
                                 <th>Action</th>
@@ -119,8 +119,8 @@
                             @forelse($packingLists as $packingList)
                                 <tr>
                                     <td>{{ $packingList->proforma }}</td>
-                                    <td>{{ $packingList->container }}</td>
                                     <td>{{ $packingList->client }}</td>
+                                    <td>{{ $packingList->container }}</td>
                                     <td>{{ $packingList->date->format('d/m/Y') }}</td>
                                     <td>
                                         @php
@@ -140,6 +140,10 @@
 
                                         <a href="{{ route('packing-reception.manquants', $packingList->id) }}" class="btn btn-warning">
                                             Manquants
+                                        </a>
+                                        
+                                        <a href="{{ route('packing-lists.show', $packingList->id) }}" class="btn btn-primary btn-sm" title="Afficher">
+                                           <i class="bi bi-eye"></i>
                                         </a>
                                     </td>
 

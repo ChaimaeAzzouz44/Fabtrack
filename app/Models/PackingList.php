@@ -71,8 +71,18 @@ public function updateStatus()
     }
 }
 
+public function mesures()
+{
+    return $this->hasMany(Mesure::class, 'packing_list_id');
+}
 
+// Relation avec packingList
+// PackingList.php
 
+public function clientModel()
+{
+    return $this->belongsTo(Client::class, 'client', 'designation');
+}
     
 
 }

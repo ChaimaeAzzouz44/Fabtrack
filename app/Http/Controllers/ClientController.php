@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ClientController extends Controller
 {
@@ -32,10 +34,14 @@ class ClientController extends Controller
         $request->validate([
             'name'=> 'required|string|max:255',
             'instruction'=> 'required|string|max:2000',
+            'instruction_logistique'=> 'required|string|max:2000',
+
         ]);
         Client::create([
             'name'        => $request->name,
             'instruction'  => $request->instruction,
+            'instruction_logistique'  => $request->instruction_logistique,
+            'created_by' => Auth::id(),
         ]);
         return redirect()->back()->with('success', 'Client saved successfully.');
 
@@ -66,9 +72,14 @@ class ClientController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'instruction' => 'nullable|string',
+            'instruction_logistique'=> 'nullable|string|max:2000',
         ]);
 
-        $client->update($request->only(['name', 'instruction']));
+        //$client->update($request->only(['name', 'instruction']));
+        $data = $request->only(['name', 'instruction','instruction_logistique']);
+        $data['updated_by'] = Auth::id(); // ✅ ajouter user connecté
+
+        $client->update($data);
 
         return redirect()->route('clients.index')->with('success', 'Client updated successfully!');
     }
@@ -81,5 +92,9 @@ class ClientController extends Controller
         $client->delete();
         return redirect()->back()->with('success', 'Client deleted successfully.');
     }
+
+    
+ 
+
 
 }

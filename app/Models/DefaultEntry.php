@@ -17,7 +17,9 @@ use Illuminate\Database\Eloquent\Model;
         protected $fillable = [
             'id', // ✅ Allow manual input of id
             'AnoID',
-            'label'
+            'label',
+            'created_by',
+            'updated_by'
         ];
         public function anomaly()
         {

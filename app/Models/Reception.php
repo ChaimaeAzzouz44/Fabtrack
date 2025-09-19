@@ -24,5 +24,11 @@ class Reception extends Model
     {
         return $this->belongsTo(PackingListItem::class, 'packing_list_item_id');
     }
+    public function packingListItem()
+{
+    return $this->belongsTo(PackingListItem::class, 'packing_list_item_id');
+}
+
+    
    
 }

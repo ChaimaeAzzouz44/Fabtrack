@@ -6,6 +6,7 @@ use App\Models\DefaultEntry;
 use App\Models\Anomaly;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 class DefaultEntryController extends Controller
 {
     /**
@@ -52,6 +53,7 @@ class DefaultEntryController extends Controller
             'id' => $request->id,
             'AnoID' => $Anoid, // ✅ Use URL parameter
             'label' => $request->label,
+            'created_by' => Auth::id(),
         ]);
 
         return redirect()->back()->with('success', 'Default entry created successfully.');
@@ -109,6 +111,7 @@ class DefaultEntryController extends Controller
                     'id' => $request->id,
                     'AnoID' => $defaultEntry->AnoID,
                     'label' => $request->label,
+                    'updated_by' => Auth::id(),
                 ]);
                 // Delete old record
                 $defaultEntry->delete();

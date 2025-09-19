@@ -9,9 +9,13 @@
 
         <div class="col-md-3">
             <label for="client" class="form-label">Client</label>
-            <input type="text" class="form-control" id="client" name="client" required autocomplete="off">
+            <div class="position-relative">
+                <input type="text" class="form-control" id="client" name="client" required autocomplete="off" placeholder="Tapez pour rechercher...">
+                <div id="client-dropdown" class="dropdown-menu" style="display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 1000; max-height: 200px; overflow-y: auto;">
+                    <!-- Les options seront ajoutées dynamiquement -->
+                </div>
+            </div>
         </div>
-
         <div class="col-md-3">
             <label for="proforma" class="form-label">Proforma N°</label>
             <input type="text" class="form-control" id="proforma" name="proforma" required autocomplete="off">
@@ -26,11 +30,22 @@
     <hr>
     <h5>Lignes de Packing List</h5>
 
-    <div class="table-responsive">
+        <div class="table-responsive">
+            <div class="mb-3 row">
+            <div class="col-md-4">
+                <label for="linesCount" class="form-label">Nombre de lignes à remplir</label>
+                <input type="number" min="1" class="form-control" id="linesCount" placeholder="Ex: 10">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="button" class="btn btn-outline-primary" onclick="addCustomRows()">Générer</button>
+            </div>
+        </div>
+
         <table class="table table-bordered align-middle" id="items-table">
             <thead class="table-light">
                 <tr>
                     <th>PAL N°</th>
+                    <th>TYPE PAL</th> 
                     <th>PAL KGS</th>
                     <th style="width:50%">DESIGNATION</th>
                     <th>QUANTITY</th>

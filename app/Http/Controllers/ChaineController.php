@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Chaine;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 class ChaineController extends Controller
 {
@@ -38,7 +39,14 @@ class ChaineController extends Controller
             'nbr_operateur' => 'nullable|integer|min:1',
         ]);
 
-        $chaine->update($request->all());
+        //$chaine->update($request->all());
+        $chaine->update([
+        'Num_chaine' => $request->Num_chaine,
+        'responsable_QLTY_id' => $request->responsable_QLTY_id,
+        'chef_de_chaine_id' => $request->chef_de_chaine_id,
+        'updated_by' => Auth::id(), // 🔹 Enregistre l'utilisateur qui fait la mise à jour
+        ]);
+        
 
         return redirect()->route('chaine.index')->with('success', 'Chaine modifié avec succès.');
     }
@@ -52,7 +60,14 @@ class ChaineController extends Controller
         ]);
 
         $users = User::all(); // Fetch all users for dropdowns
-        Chaine::create($request->all());
+        //Chaine::create($request->all());
+        Chaine::create([
+        'Num_chaine' => $request->Num_chaine,
+        'responsable_QLTY_id' => $request->responsable_QLTY_id,
+        'chef_de_chaine_id' => $request->chef_de_chaine_id,
+        'nbr_operateur' => $request->nbr_operateur,
+        'created_by' => Auth::id(), // Enregistre automatiquement l'utilisateur connecté
+    ]);
         return redirect()->route('chaine.index')->with('success', 'Chaine créer succès.');
     }
 }

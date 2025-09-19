@@ -29,13 +29,13 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
     /* ---------------------------------------------------------------------------------
      | 1.  HEADINGS
      |----------------------------------------------------------------------------------
-     | WithHeadings should only return the *second* header line – the one Excel will treat
+     | WithHeadings should only return the second header line – the one Excel will treat
      | as the "real" table header.  The first header line (the group labels you see in
      | row 10 of the screenshot) is built later in the AfterSheet event.
      */
     public function headings(): array
     {
-        //return ['PAL N°', 'PAL KGS', 'DESIGNATION', 'QUANTITY', 'NBR BOXES', 'BOXES', 'X', 'NBR PIECES', 'PIECES'];
+        //return ['PAL N°', 'PAL KGS', 'DESIGNATION', 'DESIGNATION', 'QUANTITY', 'NBR BOXES', 'BOXES', 'X', 'NBR PIECES', 'PIECES'];
         return [];
     }
     
@@ -55,7 +55,7 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                 /* ---------------- A) TOP-OF-PAGE TITLES ---------------- */
                 // BIG "PACKING LIST"
                 // Titre PACKING LIST (ligne 2)
-                $sheet->mergeCells('E2:J2')->setCellValue('E2', 'PACKING LIST');
+                $sheet->mergeCells('E2:K2')->setCellValue('E2', 'PACKING LIST');
                 $style = $sheet->getStyle('E2');
                 $style->getFont()
                     ->setName('Arial Black')
@@ -64,19 +64,8 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                     ->getColor()->setRGB('808080'); // Gris
                 $style->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-
-
-
                 // Alignement centré
                 $style->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-
-                // Bordure épaisse autour
-                //$style->getBorders()->getOutline()->setBorderStyle(Border::BORDER_MEDIUM);
-
-                // Pas de remplissage (transparent = aucun remplissage appliqué)
-                //$style->getFill()->setFillType(Fill::FILL_NONE);
-                //$style->getFill()->getStartColor()->setRGB('FFFFFF'); // White = visually transparent
-
 
                 // "CONTAINER : H.C"  (value in red)
                 $sheet->setCellValue('D4', 'CONTAINER :');
@@ -86,15 +75,14 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                 $sheet->getStyle('E4')->getFont()->getColor()->setRGB('FF0000');
 
                 // Sub-titles
-                $sheet->mergeCells('E5:J5')->setCellValue('E5', 'PACKING LIST AVANT CHARGEMENT');
+                $sheet->mergeCells('E5:K5')->setCellValue('E5', 'PACKING LIST AVANT CHARGEMENT');
                 $sheet->getStyle('E5')->getFont()->setBold(true);
 
-                $sheet->mergeCells('E6:J6')->setCellValue('E6', 'PROFORMA N° : ' . $this->packingList->proforma);
+                $sheet->mergeCells('E6:K6')->setCellValue('E6', 'PROFORMA N° : ' . $this->packingList->proforma);
                 $sheet->getStyle('E6')->getFont()->setBold(true);
 
-                $sheet->mergeCells('H8:J8')->setCellValue('H8', 'DATE: ' . $this->packingList->date?->format('d/m/Y'));
-                $sheet->getStyle('H8')->getFont()->setBold(true);
-
+                $sheet->mergeCells('I8:K8')->setCellValue('I8', 'DATE: ' . $this->packingList->date?->format('d/m/Y'));
+                $sheet->getStyle('I8')->getFont()->setBold(true);
 
                 // Client / palette reference
                 $sheet->mergeCells('A5:C5')
@@ -107,17 +95,23 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                 // by headings() on row 11 (i.e. $rowHeaderBot).
                 $sheet->insertNewRowBefore($rowHeaderTop, 1);
 
-                 // Group heading "CONDITIONNEMENT"
-                
-                $sheet->mergeCells("E{$rowHeaderTop}:I{$rowHeaderTop}")
-                ->setCellValue("E{$rowHeaderTop}", "CONDITIONNEMENT");   // saut de ligne
-
-               
+                 // Group heading "CONDITIONNEMENT" - décalé vers la droite
+                $sheet->mergeCells("F{$rowHeaderTop}:J{$rowHeaderTop}")
+                ->setCellValue("F{$rowHeaderTop}", "CONDITIONNEMENT");
 
                 // Merge vertical headers so they span two rows
-                foreach (['A','B','C','D'] as $col) {
+                foreach (['A','B'] as $col) {
                     $sheet->mergeCells("{$col}{$rowHeaderTop}:{$col}{$rowHeaderBot}");
-                } 
+                }
+
+                // DESIGNATION prend maintenant les colonnes C et D
+                $sheet->mergeCells("C{$rowHeaderTop}:D{$rowHeaderTop}")
+                      ->setCellValue("C{$rowHeaderTop}", "DESIGNATION");
+                $sheet->mergeCells("C{$rowHeaderBot}:D{$rowHeaderBot}");
+
+                // QUANTITY est maintenant en colonne E
+                $sheet->mergeCells("E{$rowHeaderTop}:E{$rowHeaderBot}")
+                      ->setCellValue("E{$rowHeaderTop}", "QUANTITY");
 
                 // Make "PAL" & "KGS" display on two lines -> wrap text
                 $sheet->setCellValue("A{$rowHeaderTop}", "PAL\nN°")
@@ -126,32 +120,22 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                       ->getFont()->getColor()->setRGB('FF0000');      // red text
                 $sheet->getStyle("A{$rowHeaderTop}:B{$rowHeaderBot}")
                       ->getAlignment()->setWrapText(true);
-                // DESIGNATION + QUANTITY à 2 lignes, rouges, centrés
-                $sheet->setCellValue("C{$rowHeaderTop}", "DESIGNATION");
-                $sheet->setCellValue("D{$rowHeaderTop}", "QUANTITY");
 
-                $sheet->getStyle("C{$rowHeaderTop}:D{$rowHeaderTop}")->applyFromArray([
+                // Style pour DESIGNATION et QUANTITY
+                $sheet->getStyle("C{$rowHeaderTop}:E{$rowHeaderTop}")->applyFromArray([
                     'font' => [
                         'bold' => true,
-                        'color' => ['rgb' => '000000'] // rouge
+                        'color' => ['rgb' => '000000']
                     ],
                     'alignment' => [
-                        'horizontal' => Alignment::HORIZONTAL_CENTER,
+                         'horizontal' => Alignment::HORIZONTAL_LEFT,
                         'vertical'   => Alignment::VERTICAL_CENTER,
                         'wrapText'   => true
                     ]
                 ]);
 
-                
-
-                // Fusion verticale (comme PAL N°)
-                $sheet->mergeCells("C{$rowHeaderTop}:C{$rowHeaderBot}");
-                $sheet->mergeCells("D{$rowHeaderTop}:D{$rowHeaderBot}");
-
-
-
-                // Horizontal & vertical centring
-                $sheet->getStyle("A{$rowHeaderTop}:I{$rowHeaderBot}")->applyFromArray([
+                // Style général pour tous les headers
+                $sheet->getStyle("A{$rowHeaderTop}:J{$rowHeaderBot}")->applyFromArray([
                     'alignment' => [
                         'horizontal' => Alignment::HORIZONTAL_CENTER,
                         'vertical'   => Alignment::VERTICAL_CENTER,
@@ -159,17 +143,23 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                     'font' => ['bold' => true],
                     'borders' => [
                         'allBorders' => ['borderStyle' => Border::BORDER_THIN],
-                        // thick top border like in screenshot
                         'top' => ['borderStyle' => Border::BORDER_MEDIUM]
                     ]
                 ]);
 
+                // Supprimer la bordure verticale entre C et D pour DESIGNATION
+                $sheet->getStyle("C{$rowHeaderTop}:C{$rowHeaderBot}")->getBorders()->getRight()->setBorderStyle(Border::BORDER_NONE);
+                $sheet->getStyle("D{$rowHeaderTop}:D{$rowHeaderBot}")->getBorders()->getLeft()->setBorderStyle(Border::BORDER_NONE);
+
                 /* ---------------- C) DATA RANGE STYLING ---------------- */
+                // Get the actual data rows with empty lines between palette groups
+                $dataRows = $this->getDataRowsWithEmptyLines();
                 $firstDataRow = $rowHeaderBot + 1;
-                $lastDataRow  = $firstDataRow + count($this->packingList->items) - 1;
+                $lastDataRow  = $firstDataRow + count($dataRows) - 1;
 
                 if ($lastDataRow >= $firstDataRow) {
-                    $sheet->getStyle("A{$firstDataRow}:I{$lastDataRow}")
+                    // Apply general styling to all data cells
+                    $sheet->getStyle("A{$firstDataRow}:J{$lastDataRow}")
                           ->applyFromArray([
                               'alignment' => [
                                   'horizontal' => Alignment::HORIZONTAL_CENTER,
@@ -179,6 +169,17 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                                   'allBorders' => ['borderStyle' => Border::BORDER_THIN],
                               ],
                           ]);
+                    
+                    // Override alignment for DESIGNATION columns (C and D) to be left-aligned
+                    $sheet->getStyle("C{$firstDataRow}:D{$lastDataRow}")
+                          ->getAlignment()
+                          ->setHorizontal(Alignment::HORIZONTAL_LEFT);
+                    
+                    // Supprimer la bordure verticale entre C et D dans les données
+                    for ($row = $firstDataRow; $row <= $lastDataRow; $row++) {
+                        $sheet->getStyle("C{$row}")->getBorders()->getRight()->setBorderStyle(Border::BORDER_NONE);
+                        $sheet->getStyle("D{$row}")->getBorders()->getLeft()->setBorderStyle(Border::BORDER_NONE);
+                    }
                 }
 
                 // Fusionner les cellules de PAL N° et PAL KGS pour les valeurs répétées
@@ -186,13 +187,11 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                 $startRow = $firstDataRow;
 
                 for ($row = $firstDataRow; $row <= $lastDataRow + 1; $row++) {
-                    $palValue = $sheet->getCell("A{$row}")->getValue(); // colonne PAL N°
+                    $palValue = $sheet->getCell("A{$row}")->getValue();
 
                     if ($palValue !== $currentPal) {
                         if ($row - 1 > $startRow) {
-                            // Fusion verticale si plusieurs lignes avec la même valeur
                             $sheet->mergeCells("A{$startRow}:A" . ($row - 1));
-                            //$sheet->mergeCells("B{$startRow}:B" . ($row - 1));
                         }
 
                         $currentPal = $palValue;
@@ -205,35 +204,33 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                 $summaryRow      = $lastDataRow + 2;
                 $items           = $this->packingList->items;
 
-                $totalPieces      = $items->sum('pieces');
+                $totalPieces      = $items->sum('quantity');
                 $totalBoxes       = $items->sum('boxes');
-                $totalPallets     = $items->whereNotNull('pal_no')->unique('pal_no')->count();
+                $totalPallets = $items->whereNotNull('pal_no')->where('pal_no', '!=', 0)->unique('pal_no')->count();
+
                 $totalNetWeight   = $items->sum('pal_kgs');
                 $totalGrossWeight = $totalNetWeight;
 
                 // Ligne 1 : TOTAL NET WEIGHT
-                 // Ligne 1 : TOTAL NET WEIGHT
                 $sheet->mergeCells("A{$summaryRow}:C{$summaryRow}")
                     ->setCellValue("A{$summaryRow}", 'TOTAL NET WEIGHT');
-                $sheet->setCellValue("E{$summaryRow}", 'KGS');                    // ← décale d'une colonne
-                $sheet->mergeCells("F{$summaryRow}:G{$summaryRow}");              // ← idem
-                $sheet->setCellValue("F{$summaryRow}", 'TOTAL NUMBER OF PIECES');
-                $sheet->setCellValue("H{$summaryRow}", $totalPieces);             // ← idem
-
+                $sheet->setCellValue("E{$summaryRow}", 'KGS');
+                $sheet->mergeCells("F{$summaryRow}:I{$summaryRow}")
+                    ->setCellValue("F{$summaryRow}", 'TOTAL NUMBER OF PIECES');
+                $sheet->setCellValue("J{$summaryRow}", $totalPieces);
 
                 // Ligne 2 : TOTAL GROSS WEIGHT
-                 $row = $summaryRow + 1;           // juste pour alléger la lecture
-
+                $row = $summaryRow + 1;
 
                 $sheet->mergeCells("A{$row}:C{$row}")
                     ->setCellValue("A{$row}", 'TOTAL GROSS WEIGHT');
 
-                $sheet->setCellValue("D{$row}", ''); // colonne vide entre E et G
+                $sheet->setCellValue("E{$row}", '');
 
-                $sheet->mergeCells("F{$row}:G{$row}")
+                $sheet->mergeCells("F{$row}:I{$row}")
                     ->setCellValue("F{$row}", 'TOTAL NUMBER OF BOXES');
 
-                $sheet->setCellValue("H{$row}", $totalBoxes);
+                $sheet->setCellValue("J{$row}", $totalBoxes);
 
                 // Ligne 3 : CONTAINER
                 $row = $summaryRow + 2;
@@ -241,17 +238,15 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                 $sheet->mergeCells("A{$row}:C{$row}")
                     ->setCellValue("A{$row}", 'CONTAINER');
 
-                $sheet->setCellValue("D{$row}", ''); // colonne vide
+                $sheet->setCellValue("E{$row}", '');
 
-                $sheet->mergeCells("F{$row}:G{$row}")
+                $sheet->mergeCells("F{$row}:I{$row}")
                     ->setCellValue("F{$row}", 'TOTAL NUMBER OF PALLETS');
 
-                $sheet->setCellValue("H{$row}", $totalPallets);
+                $sheet->setCellValue("J{$row}", $totalPallets);
 
-
-
-                // Style du bloc
-                $sheet->getStyle("A{$summaryRow}:H" . ($summaryRow+2))->applyFromArray([
+                // Style du bloc summary
+                $sheet->getStyle("A{$summaryRow}:J" . ($summaryRow+2))->applyFromArray([
                     'font' => ['bold' => true],
                     'alignment' => [
                         'horizontal' => Alignment::HORIZONTAL_CENTER,
@@ -261,55 +256,126 @@ class PackingListExport implements FromArray, WithHeadings, WithTitle, WithEvent
                         'allBorders' => ['borderStyle' => Border::BORDER_THIN],
                     ],
                 ]);
-                $sheet->getStyle("A{$row}")->getAlignment()
-                 ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
-
-
-
 
                 /* ---------------- D) GENERAL CLEAN-UP ---------------- */
-                foreach (range('A', 'J') as $col) {        // auto-width
+                foreach (range('A', 'K') as $col) {
                     $sheet->getColumnDimension($col)->setAutoSize(true);
+$sheet->getColumnDimension($col)->setWidth(10, 'pt'); // largeur en points
+                }
+
+                $currentPalNo = null;
+                $startRow = $firstDataRow;
+
+                for ($row = $firstDataRow; $row <= $lastDataRow + 1; $row++) {
+                    $rawPal = $sheet->getCell("A{$row}")->getValue();
+
+                    if ($rawPal !== null && $rawPal !== '') {
+                        $palValue = $rawPal;
+                    }
+
+                    if (!isset($palValue) || $palValue !== $currentPalNo || $row === $lastDataRow + 1) {
+                        if ($currentPalNo !== null && $row - 1 >= $startRow) {
+                            for ($r = $startRow; $r <= $row - 1; $r++) {
+                                if (empty($sheet->getCell("A{$r}")->getValue()) && empty($sheet->getCell("C{$r}")->getValue())) {
+                                    continue;
+                                }
+
+                                $top = ($r === $startRow) ? Border::BORDER_THIN : Border::BORDER_NONE;
+                                $bottom = ($r === $row - 1) ? Border::BORDER_THIN : Border::BORDER_NONE;
+
+                                foreach (range('A', 'J') as $col) {
+                                    $sheet->getStyle("{$col}{$r}")->getBorders()->applyFromArray([
+                                        'top'    => ['borderStyle' => $top],
+                                        'bottom' => ['borderStyle' => $bottom],
+                                        'left'   => ['borderStyle' => Border::BORDER_THIN],
+                                        'right'  => ['borderStyle' => Border::BORDER_THIN],
+                                    ]);
+                                }
+                                
+                                // Supprimer la bordure verticale entre C et D
+                                $sheet->getStyle("C{$r}")->getBorders()->getRight()->setBorderStyle(Border::BORDER_NONE);
+                                $sheet->getStyle("D{$r}")->getBorders()->getLeft()->setBorderStyle(Border::BORDER_NONE);
+                            }
+                        }
+
+                        $currentPalNo = $palValue ?? null;
+                        $startRow = $row;
+                    }
                 }
             },
         ];
     }
 
+    /**
+     * Generate data rows with empty lines between different palette groups
+     */
+    private function getDataRowsWithEmptyLines(): array
+    {
+        $sortedItems = $this->packingList->items
+            ->sortBy('pal_no')
+            ->values();
+
+        $dataRows = [];
+        $previousPalNo = null;
+        $vracRows = [];
+
+        foreach ($sortedItems as $item) {
+            $currentPalNo = $item->pal_no;
+            
+            if ($currentPalNo == 0) {
+                $vracRows[] = [
+                    'Vrac',         // PAL N° (A)
+                    $item->pal_kgs ?? '', // PAL KGS (B)
+                    $item->designation ?? '', // DESIGNATION (C)
+                    '', // DESIGNATION continue (D)
+                    $item->quantity ?? '',   // QUANTITY (E)
+                    $item->boxes ?? '',  // NBR BOXES (F)
+                    'BOXES',           // BOXES (G)
+                    'X',                // X (H)
+                    $item->pieces ?? '', // NBR PIECES (I)
+                    'PIECES'            // PIECES (J)
+                ];
+                continue;
+            }
+
+            if ($previousPalNo !== null && $currentPalNo !== $previousPalNo) {
+                $dataRows[] = ['','','','','','','','','',''];
+            }
+
+            $designation = trim($item->designation ?? '');
+
+            $boxesLabel  = $designation !== '' ? ' BOXES'  : '';
+            $piecesLabel = $designation !== '' ? ' PIECES' : '';
+            $xLabel      = $designation !== '' ? 'X'       : '';
+            
+            $dataRows[] = [
+                $item->pal_no ?? '',   // PAL N° (A)
+                $item->pal_kgs ?? '',   // PAL KGS (B)
+                $designation,              // DESIGNATION (C)
+                '',                        // DESIGNATION continue (D) - vide pour l'instant
+                $item->quantity ?? '',   // QUANTITY (E)
+                $item->boxes ?? '',   // NBR BOXES (F)
+                $boxesLabel,               // BOXES (G)
+                $xLabel,                   // X (H)
+                $item->pieces ?? '',   // NBR PIECES (I)
+                $piecesLabel               // PIECES (J)
+            ];
+
+            $previousPalNo = $currentPalNo;
+        }
+
+        $dataRows = array_merge($dataRows, $vracRows);
+
+        return $dataRows;
+    }
+
     public function array(): array
     {
-        // Add empty rows for the header information
-        $headerRows = array_fill(0, 10, ['','','','','','','','','']);
+        // Add empty rows for the header information - maintenant avec 10 colonnes
+        $headerRows = array_fill(0, 10, ['','','','','','','','','','']);
         
-        // Add the actual data rows
-        $dataRows = $this->packingList->items
-            ->sortBy('pal_no')
-            ->values() // Reindex après le tri
-            ->map(function ($item) {
-            $boxes = $item->boxes ?? '';
-            $pieces = $item->pieces ?? '';
+        $dataRows = $this->getDataRowsWithEmptyLines();
 
-         // 1) On nettoie la désignation pour savoir si la ligne est « vide » ou pas
-        $designation = trim($item->designation ?? '');
-
-        // 2) Les deux libellés ne s’affichent que si la désignation n’est pas vide
-        $boxesLabel  = $designation !== '' ? ' BOXES'  : '';
-        $piecesLabel = $designation !== '' ? ' PIECES' : '';
-        $xLabel      = $designation !== '' ? 'X'       : '';
-            
-            return [
-                $item->pal_no      ?? '',   // PAL N°
-                $item->pal_kgs     ?? '',   // PAL KGS
-                $designation,              // DESIGNATION
-                $item->quantity    ?? '',   // QUANTITY
-                $item->boxes       ?? '',   // NBR BOXES
-                $boxesLabel,               // BOXES (conditionnel)
-                $xLabel,                     // X (conditionnel)
-                $item->pieces      ?? '',   // NBR PIECES
-                $piecesLabel               // PIECES (conditionnel)
-            ];
-        })->toArray();
-
-        // Combine header rows and data rows
         return array_merge($headerRows, $dataRows);
     }
 

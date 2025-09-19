@@ -94,15 +94,14 @@
                 display: none;
             }
         }
-
-
-
-    </style>
+        
+        td.designation-cell {
+    text-align: left !important;
+    padding-left: 8px;
+}
+</style>
 </head>
 <body>
-
-  
-
     {{-- LOGO --}}
     <img src="{{ asset('images/pcdesign-header.png') }}" alt="PC Design logo" class="full-width-logo">
     <div class="packing-title">PACKING LIST</div>
@@ -122,9 +121,6 @@
             </tr>
         </table>
     </div>
-
-    
-
     {{-- TABLEAU PRINCIPAL --}}
     <table class="items-table">
         <thead>
@@ -138,11 +134,23 @@
         </thead>
         <tbody>
             @php
-                /* Regrouper par palette pour gérer les rowspan */
-                $groups = $packingList->items->sortBy('pal_no')->groupBy('pal_no');
+                /* Séparer les items normaux et les items "Vrac" */
+                $normalItems = $packingList->items->filter(function ($item) {
+                    return $item->pal_no != 0 && $item->pal_no != '0';
+                });
+                $vracItems = $packingList->items->filter(function ($item) {
+                    return $item->pal_no == 0 || $item->pal_no == '0';
+                });
+                
+                /* Regrouper les items normaux par palette */
+                $normalGroups = $normalItems->sortBy('pal_no')->groupBy('pal_no');
+                
+                /* Regrouper les items vrac par palette (même si c'est 0) */
+                $vracGroups = $vracItems->sortBy('pal_no')->groupBy('pal_no');
             @endphp
 
-            @foreach($groups as $palNo => $rows)
+            {{-- Afficher d'abord les palettes normales --}}
+            @foreach($normalGroups as $palNo => $rows)
                 @php
                     $rowspan = $rows->count();
                     $palKgs  = $rows->first()->pal_kgs;
@@ -152,11 +160,42 @@
                     <tr>
                         @if($idx === 0)
                             <td rowspan="{{ $rowspan }}">{{ $palNo }}</td>
-                            
                         @endif
                         <td>{{ $item->pal_kgs }}</td>
 
-                        <td>{{ $item->designation }}</td>
+                        <td class="designation-cell">{{ $item->designation }}</td>
+
+                        <td>{{ $item->quantity }}</td>
+
+                        <td>{{ $item->boxes }}</td>
+                        <td>{{ $item->designation ? 'BOXES' : '' }}</td>
+                        <td>{{ $item->designation ? 'X' : '' }}</td>
+                        <td>{{ $item->pieces }}</td>
+                        <td>{{ $item->designation ? 'PIECES' : '' }}</td>
+                    </tr>
+                @endforeach
+                {{-- LIGNE VIDE entre groupes sauf après le dernier --}}
+                @if (!$loop->last || $vracGroups->count() > 0)
+                    <tr><td colspan="9" style="height: 10px; border: none;"></td></tr>
+                @endif
+            @endforeach
+
+            {{-- Afficher ensuite les items "Vrac" --}}
+            @foreach($vracGroups as $palNo => $rows)
+                @php
+                    $rowspan = $rows->count();
+                    $palKgs  = $rows->first()->pal_kgs;
+                @endphp
+
+                @foreach($rows as $idx => $item)
+                    <tr>
+                        @if($idx === 0)
+                            <td rowspan="{{ $rowspan }}">Vrac</td>
+                        @endif
+                        <td>{{ $item->pal_kgs }}</td>
+
+                        <td class="designation-cell">{{ $item->designation }}</td>
+
                         <td>{{ $item->quantity }}</td>
 
                         <td>{{ $item->boxes }}</td>
@@ -177,9 +216,11 @@
     {{-- BLOC RÉCAPITULATIF --}}
     @php
         $items        = $packingList->items;
-        $totalPieces  = $items->sum('pieces');
+        $totalPieces  = $items->sum('quantity');
         $totalBoxes   = $items->sum('boxes');
-        $totalPallets = $items->whereNotNull('pal_no')->unique('pal_no')->count();
+        $totalPallets = $items->filter(function ($item) {
+            return $item->pal_no != 0 && $item->pal_no != '0'; // Exclure les pal_no 0
+        })->unique('pal_no')->count();
         $totalNetW    = $items->sum('pal_kgs');
     @endphp
 
@@ -207,7 +248,7 @@
         </tr>
     </table>
 
-      {{-- Facultatif : bouton pour lancer l’impression depuis le navigateur --}}
+      {{-- Facultatif : bouton pour lancer l'impression depuis le navigateur --}}
     <span class="print-btn" onclick="window.print()">🖨️Imprimer</span>
 
 

@@ -11,6 +11,7 @@ use App\Models\Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Auth;
 
 class FabOrderController extends Controller
 {
@@ -22,7 +23,8 @@ class FabOrderController extends Controller
                 $query->where("Statut_of", '=', 'En cours')
                     ->orWhere("Statut_of", '=', 'Planifié')
                     ->orWhere("Statut_of", '=', 'Réalisé')
-                    ->orWhere("Statut_of", '=', 'Cloturé');
+                    ->orWhere("Statut_of", '=', 'Cloturé')
+                    ->orWhere("Statut_of", '=', 'Suspendu');
             })
             ->orderBy('creation_date_Of', 'desc')
             ->get();
@@ -123,6 +125,8 @@ class FabOrderController extends Controller
                         'date_fabrication' => $request->input("date_fabrication_$index"),
                         'Comment' => $request->input("Comment_$index"),
                         'instruction' => $request->input("instruction_$index"),
+                        'created_by' => Auth::id(),
+
 
                     ]);
                     $totalCreated++;
@@ -169,7 +173,13 @@ class FabOrderController extends Controller
             'Statut_of' => 'nullable|string',
         ]);
 
-        $fabOrder->update($request->all());
+        $data = $request->all();
+        $data['updated_by'] = Auth::id(); // 👈
+
+        $fabOrder->update($data);
+
+
+        //$fabOrder->update($request->all());
 
         return redirect()->route('fab_orders.index')->with('success', 'Fabrication Order updated successfully.');
     }
@@ -234,7 +244,12 @@ class FabOrderController extends Controller
             'Statut_of' => 'required|string|max:40',
         ]);
 
-        $fabOrder->update($request->all());
+        $data = $request->all();
+        $data['updated_by'] = Auth::id();
+
+        $fabOrder->update($data);
+
+        //$fabOrder->update($request->all());
 
         return redirect()->route('fab_chain.index')->with('success', 'Fabrication Order updated successfully.');
     }

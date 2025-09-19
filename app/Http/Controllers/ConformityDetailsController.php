@@ -9,6 +9,7 @@ use App\Models\ConformityDetail;
 use App\Models\Anomaly;
 use App\Models\Product;
 use Yajra\DataTables\DataTables;
+use Illuminate\Support\Facades\Auth;
 
 use Illuminate\Support\Facades\DB;
 
@@ -174,14 +175,17 @@ class ConformityDetailsController extends Controller
                     $recordData = array_merge($staticFields, [
                         'AnoId' => $detail['category'],
                         'Component' => $detail['component'],
-                        'Qty_NC' => $detail['qty_nc']
+                        'Qty_NC' => $detail['qty_nc'],
+                        'created_by' => Auth::id()
                     ]);
 
                     \Log::info("Creating record with data", [
                         'record_data' => $recordData
                     ]);
-                    
+                    $recordData['created_by'] = Auth::id();
                     ConformityDetail::create($recordData);
+
+                   // ConformityDetail::create($recordData);
                     $totalSaved++;
                 }
 
@@ -295,7 +299,8 @@ class ConformityDetailsController extends Controller
                 'default' => $request->input('default_list'),
                 'AnoId' => $detail['category'],
                 'Component' => $detail['component'],
-                'Qty_NC' => $detail['qty_nc']
+                'Qty_NC' => $detail['qty_nc'],
+                'updated_by' => Auth::id()
             ]);
 
             DB::commit();
